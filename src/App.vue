@@ -1,11 +1,28 @@
-<script setup lang="ts"></script>
-
 <template>
-  <h1>You did it!</h1>
-  <p>
-    Visit <a href="https://vuejs.org/" target="_blank" rel="noopener">vuejs.org</a> to read the
-    documentation
-  </p>
+  <div class="center-container">
+    <CrmVehicle />
+  </div>
 </template>
 
-<style scoped></style>
+<script setup lang="ts">
+import CrmVehicle from './components/CrmVehicle.vue'
+</script>
+
+<style scoped>
+.center-container {
+  width: 100vw;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  background: #f7f8fa;
+  box-sizing: border-box;
+  padding: 32px 8px 0 8px;
+}
+
+.center-container > * {
+  width: 100%;
+  max-width: 600px;
+}
+</style>
