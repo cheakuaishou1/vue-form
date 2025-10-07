@@ -3,35 +3,13 @@
     <h1 class="crm-title">汽车部CRM表单</h1>
         <FormKit type="form" @submit="submitHandler" :actions="false">
             <ReadOnlyFieldsSection :formData="formData" :idString="idString" />
-            
+
             <CustomerServiceSection v-model="formData.x_customer_service" />
 
-            <div class="formkit-outer" style="position:relative;">
-                <label class="formkit-label">客户</label>
-                <div class="custom-select-input-wrapper" style="position:relative;">
-                    <input
-                        class="custom-select-input"
-                        type="text"
-                        :value="selectedPartner ? selectedPartner.name : ''"
-                        placeholder="请选择客户"
-                        readonly
-                        @click="showPartnerModal = true"
-                        required
-                    />
-                    <span class="custom-select-search" @click="showPartnerModal = true">
-                        <svg width="18" height="18" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <circle cx="9" cy="9" r="7" stroke="#888" stroke-width="2" />
-                            <line x1="14.4142" y1="14" x2="18" y2="17.5858" stroke="#888" stroke-width="2" stroke-linecap="round" />
-                        </svg>
-                    </span>
-                </div>
-                <input type="hidden" name="partner_id" :value="selectedPartner ? selectedPartner.id : ''" />
-                <ResPartner
-                    :visible="showPartnerModal"
-                    @select="onPartnerSelect"
-                    @close="showPartnerModal = false"
-                />
-            </div>
+            <PartnerSelectSection 
+                v-model="formData.partner_id" 
+                v-model:partnerName="formData.partner_name"
+            />
             
 
             <FormKit name="name" label="商机名称" type="text" validation="required" placeholder="请输入商机名称"
@@ -307,13 +285,16 @@ const vehicleLocationOptions = [
 ]
 import type { CrmLead } from '@/types/CrmLead'
 import type { ResPartner as ResPartnerType } from '@/types/ResPartner'
-import ResPartner from './ResPartner.vue'
+import PartnerSelectSection from './PartnerSelectSection.vue'
 import CustomerServiceSection from './CustomerServiceSection.vue'
 import ReadOnlyFieldsSection from './ReadOnlyFieldsSection.vue'
 
 // 表单数据，模拟ID是否有值
-// 允许x_customer_service为[number, string]类型
-type CrmLeadWithArray = Omit<CrmLead, 'x_customer_service'> & { x_customer_service?: number | [number, string] }
+// 允许x_customer_service为[number, string]类型，添加partner_name字段
+type CrmLeadWithArray = Omit<CrmLead, 'x_customer_service'> & { 
+  x_customer_service?: number | [number, string]
+  partner_name?: string
+}
 const formData = ref<Partial<CrmLeadWithArray>>({})
 // 用于FormKit的id字段双向绑定（字符串类型）
 const idString = computed({
@@ -431,8 +412,6 @@ const xDealCommissionString = computed({
 
 // customerServiceOptions 已从独立数据文件导入
 
-const selectedPartner = ref<ResPartnerType | null>(null)
-const showPartnerModal = ref(false)
 
 // 解析URL参数
 function getQueryParam(name: string): string | null {
@@ -449,6 +428,19 @@ async function fetchLeadById(id: string) {
             const lead = data.result[0]
             // 批量填充主表单字段
             Object.assign(formData.value, lead)
+            
+            // 处理特殊字段 - 在 Object.assign 之后处理，避免被覆盖
+            // partner_id 处理
+            if (Array.isArray(lead.partner_id) && lead.partner_id.length >= 2) {
+                formData.value.partner_id = lead.partner_id[0] // 只保留ID
+                formData.value.partner_name = lead.partner_id[1] // 单独设置name
+            } else if (typeof lead.partner_id === 'number') {
+                formData.value.partner_id = lead.partner_id
+                formData.value.partner_name = undefined
+            } else {
+                formData.value.partner_id = undefined
+                formData.value.partner_name = undefined
+            }
             // create_date 和 write_date 转为+7区时间
             // 处理 'YYYY-MM-DD HH:mm:ss' 字符串为+7区
             function toPlus7(str: string | undefined): string | undefined {
@@ -485,22 +477,17 @@ async function fetchLeadById(id: string) {
             if (typeof formData.value.x_failure_cause === 'boolean' && formData.value.x_failure_cause === false) {
                 formData.value.x_failure_cause = ''
             }
+            // partner_name 为布尔false时转为空字符串
+            if (typeof formData.value.partner_name === 'boolean' && formData.value.partner_name === false) {
+                formData.value.partner_name = ''
+            }
             // 数据回填后，等待watch触发再调试输出
             await nextTick()
             // 手动同步二级菜单v-model，确保回显
             if (formData.value.x_v_service_type) {
                 selectedVehicleServiceTypeId.value = String(formData.value.x_v_service_type)
             }
-            // partner_id 处理
-            if (Array.isArray(lead.partner_id) && lead.partner_id.length >= 2) {
-                selectedPartner.value = {
-                    id: lead.partner_id[0],
-                    name: lead.partner_id[1],
-                    // 其它字段可选填充
-                } as ResPartnerType
-            } else {
-                selectedPartner.value = null
-            }
+            // partner_id 已在上面处理
             // x_customer_service 只需赋值formData，FormKit会自动回显
             // Odoo返回[x, y]数组，FormKit select只认id，需转为number类型id
             if (Array.isArray(formData.value.x_customer_service) && formData.value.x_customer_service.length > 0) {
@@ -534,10 +521,6 @@ onMounted(() => {
     }
 })
 
-function onPartnerSelect(partner: ResPartnerType) {
-    selectedPartner.value = partner
-    showPartnerModal.value = false
-}
 // 样式：下拉列表
 // ...existing code...
 
@@ -545,9 +528,7 @@ function onPartnerSelect(partner: ResPartnerType) {
 
 async function submitHandler(data: CrmLead) {
     // 合并客户ID到data
-    if (selectedPartner.value) {
-        data.partner_id = selectedPartner.value.id
-    }
+    // PartnerSelectSection 直接绑定 partner_id，无需额外赋值
     // 只在ID为空时才提交
     if (!formData.value.id) {
         try {
@@ -586,6 +567,7 @@ async function onSaveClick() {
     // 只包含页面字段
     if (formData.value.name !== undefined) patchData.name = formData.value.name
     if (formData.value.type !== undefined) patchData.type = formData.value.type
+    if (formData.value.partner_id !== undefined) patchData.partner_id = formData.value.partner_id
     if (formData.value.x_customer_service !== undefined) patchData.x_customer_service = formData.value.x_customer_service
     if (formData.value.x_customer_source !== undefined) patchData.x_customer_source = formData.value.x_customer_source
     if (formData.value.x_v_service !== undefined) patchData.x_v_service = formData.value.x_v_service
@@ -613,9 +595,7 @@ async function onSaveClick() {
     // ...可根据需要继续添加其它字段...
 
     // 客户ID处理
-    if (selectedPartner.value) {
-        patchData.partner_id = selectedPartner.value.id
-    }
+    // PartnerSelectSection 直接绑定 partner_id，无需额外赋值
     try {
         const res = await fetch(`https://dvie1yqu31.execute-api.ap-southeast-1.amazonaws.com/pro/fient/crm.lead/${formData.value.id}`, {
             method: 'PATCH',
