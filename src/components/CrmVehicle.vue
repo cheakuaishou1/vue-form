@@ -15,16 +15,6 @@
             <FormKit name="name" label="商机名称" type="text" validation="required" placeholder="请输入商机名称"
                 label-class="formkit-label" v-model="formData.name" />
             
-            <FormKit
-                name="x_customer_source"
-                label="客户来源"
-                type="select"
-                :options="customerSourceOptions"
-                placeholder="请选择客户来源"
-                v-model="selectedCustomerSourceId"
-                :disabled="!customerSourceOptions.length"
-            />
-
             <VehicleServiceSelectSection
                 v-model="vehicleServiceModel"
             />
@@ -100,91 +90,6 @@
                 <option value="2">否</option>
             </FormKit>
 
-            <FormKit
-                name="x_status"
-                label="对接状态"
-                type="select"
-                placeholder="请选择对接状态"
-                label-class="formkit-label"
-                v-model="formData.x_status"
-            >
-                <option value="1">跟进</option>
-                <option value="2">失败</option>
-                <option value="3">成交</option>
-            </FormKit>
-
-            <FormKit
-                v-if="formData.x_status === '3'"
-                name="x_deal_date"
-                label="成交日期"
-                type="date"
-                placeholder="请选择成交日期"
-                label-class="formkit-label"
-                v-model="formData.x_deal_date"
-            />
-            <FormKit
-                v-if="formData.x_status === '3'"
-                name="x_deal_amount"
-                label="成交金额"
-                type="number"
-                step="0.01"
-                placeholder="请输入成交金额"
-                label-class="formkit-label"
-                v-model="xDealAmountString"
-            />
-
-            <FormKit
-                v-if="formData.x_status === '3'"
-                name="x_deal_commission"
-                label="成交佣金"
-                type="number"
-                step="0.01"
-                placeholder="请输入成交佣金"
-                label-class="formkit-label"
-                v-model="xDealCommissionString"
-            />
-
-            <FormKit
-                v-if="formData.x_status === '1'"
-                name="x_remind_date"
-                label="提醒开始日期"
-                type="date"
-                placeholder="请选择提醒开始日期"
-                label-class="formkit-label"
-                v-model="formData.x_remind_date"
-            />
-
-            <FormKit
-                v-if="formData.x_status === '1' || formData.x_status === '2'"
-                name="x_est_budget"
-                label="预估预算"
-                type="number"
-                step="0.01"
-                placeholder="请输入预估预算"
-                label-class="formkit-label"
-                v-model="xEstBudgetString"
-            />
-
-            <FormKit
-                v-if="formData.x_status === '1' || formData.x_status === '2'"
-                name="x_est_commission"
-                label="预估佣金"
-                type="number"
-                step="0.01"
-                placeholder="请输入预估佣金"
-                label-class="formkit-label"
-                v-model="xEstCommissionString"
-            />
-
-            <FormKit
-                name="x_failure_cause"
-                label="失败原因"
-                type="text"
-                placeholder="请输入失败原因"
-                label-class="formkit-label"
-                v-model="formData.x_failure_cause"
-            />
-
             <CommonFormFieldsSection
                 v-model="commonFieldsModel"
             />            
@@ -201,13 +106,7 @@
 import { ref, computed, onMounted, nextTick, toRaw, watch } from 'vue'
 // import { customerServiceOptions } from '@/data/customerServiceOptions'
 // import { vehicleServiceOptions, vehicleServiceTypeOptions } from '@/data/vehicleServiceOptions' // 不再需要，已移至组件内部
-// 客户来源选项（与Odoo selection字段保持一致）
-const customerSourceOptions = [
-    { value: '1', label: '新客户' },
-    { value: '2', label: '老客户' },
-    { value: '3', label: '老客户转介绍' },
-    { value: '4', label: '中介' }
-]
+
 // 用车地点选项（与Odoo selection字段保持一致）
 const vehicleLocationOptions = [
   { value: '1', label: '金边' },
@@ -219,7 +118,6 @@ const vehicleLocationOptions = [
   { value: '7', label: '边境' },
 ]
 import type { CrmLead } from '@/types/CrmLead'
-import type { ResPartner as ResPartnerType } from '@/types/ResPartner'
 import PartnerSelectSection from './PartnerSelectSection.vue'
 import CustomerServiceSection from './CustomerServiceSection.vue'
 import ReadOnlyFieldsSection from './ReadOnlyFieldsSection.vue'
@@ -243,8 +141,6 @@ const idString = computed({
 })
 
 // 客服选择相关（已交由FormKit表单上下文管理，无需单独变量）
-// 客户来源选择相关
-const selectedCustomerSourceId = ref<string | undefined>(undefined)
 
 // 汽车业务二级联动组件的v-model
 const vehicleServiceModel = ref({
@@ -254,6 +150,15 @@ const vehicleServiceModel = ref({
 
 // 通用字段组件的v-model
 const commonFieldsModel = ref({
+  x_customer_source: '',
+  x_status: '',
+  x_deal_date: '',
+  x_deal_amount: '',
+  x_deal_commission: '',
+  x_remind_date: '',
+  x_failure_cause: '',
+  x_est_budget: '',
+  x_est_commission: '',
   x_deal_today: '',
   x_urgent: '',
   x_customer_level: '',
@@ -262,20 +167,7 @@ const commonFieldsModel = ref({
 })
 // 旧的汽车业务相关变量已移至 VehicleServiceSelectSection 组件内部
 // 客服字段已由<FormKit name="x_customer_service" />自动管理，无需watch
-// 客户来源双向同步
-watch(
-    () => formData.value.x_customer_source,
-    (val) => {
-        selectedCustomerSourceId.value = val as string | undefined
-    },
-    { immediate: true }
-)
-watch(
-    selectedCustomerSourceId,
-    (val) => {
-        formData.value.x_customer_source = val
-    }
-)
+// 客户来源字段现在由 CommonFormFieldsSection 组件管理
 
 // vehicleServiceModel <-> formData 双向同步
 watch(
@@ -309,6 +201,16 @@ watch(
 watch(
     () => commonFieldsModel.value,
     (val) => {
+        formData.value.x_customer_source = val.x_customer_source
+        formData.value.x_status = val.x_status
+        formData.value.x_deal_date = val.x_deal_date
+        // 数值字段需要转换为number类型
+        formData.value.x_deal_amount = val.x_deal_amount ? Number(val.x_deal_amount) : undefined
+        formData.value.x_deal_commission = val.x_deal_commission ? Number(val.x_deal_commission) : undefined
+        formData.value.x_remind_date = val.x_remind_date
+        formData.value.x_failure_cause = val.x_failure_cause
+        formData.value.x_est_budget = val.x_est_budget ? Number(val.x_est_budget) : undefined
+        formData.value.x_est_commission = val.x_est_commission ? Number(val.x_est_commission) : undefined
         formData.value.x_deal_today = val.x_deal_today
         formData.value.x_urgent = val.x_urgent
         formData.value.x_customer_level = val.x_customer_level
@@ -319,6 +221,16 @@ watch(
 )
 watch(
     () => ({
+        x_customer_source: formData.value.x_customer_source,
+        x_status: formData.value.x_status,
+        x_deal_date: formData.value.x_deal_date,
+        // 数值字段从number转为string
+        x_deal_amount: formData.value.x_deal_amount !== undefined && formData.value.x_deal_amount !== null ? String(formData.value.x_deal_amount) : '',
+        x_deal_commission: formData.value.x_deal_commission !== undefined && formData.value.x_deal_commission !== null ? String(formData.value.x_deal_commission) : '',
+        x_remind_date: formData.value.x_remind_date,
+        x_failure_cause: formData.value.x_failure_cause,
+        x_est_budget: formData.value.x_est_budget !== undefined && formData.value.x_est_budget !== null ? String(formData.value.x_est_budget) : '',
+        x_est_commission: formData.value.x_est_commission !== undefined && formData.value.x_est_commission !== null ? String(formData.value.x_est_commission) : '',
         x_deal_today: formData.value.x_deal_today,
         x_urgent: formData.value.x_urgent,
         x_customer_level: formData.value.x_customer_level,
@@ -340,34 +252,7 @@ const xVDurationString = computed({
     }
 })
 
-// x_est_budget 字段双向绑定字符串转换
-const xEstBudgetString = computed({
-    get: () => formData.value.x_est_budget !== undefined && formData.value.x_est_budget !== null ? String(formData.value.x_est_budget) : '',
-    set: (v: string) => {
-        formData.value.x_est_budget = v ? Number(v) : undefined
-    }
-})
-// x_est_commission 字段双向绑定字符串转换
-const xEstCommissionString = computed({
-    get: () => formData.value.x_est_commission !== undefined && formData.value.x_est_commission !== null ? String(formData.value.x_est_commission) : '',
-    set: (v: string) => {
-        formData.value.x_est_commission = v ? Number(v) : undefined
-    }
-})
-// x_deal_amount 字段双向绑定字符串转换
-const xDealAmountString = computed({
-    get: () => formData.value.x_deal_amount !== undefined && formData.value.x_deal_amount !== null ? String(formData.value.x_deal_amount) : '',
-    set: (v: string) => {
-        formData.value.x_deal_amount = v ? Number(v) : undefined
-    }
-})
-// x_deal_commission 字段双向绑定字符串转换
-const xDealCommissionString = computed({
-    get: () => formData.value.x_deal_commission !== undefined && formData.value.x_deal_commission !== null ? String(formData.value.x_deal_commission) : '',
-    set: (v: string) => {
-        formData.value.x_deal_commission = v ? Number(v) : undefined
-    }
-})
+
 
 // customerServiceOptions 已从独立数据文件导入
 
