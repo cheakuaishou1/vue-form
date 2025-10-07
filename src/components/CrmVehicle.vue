@@ -29,15 +29,7 @@
                 :disabled="true"
             />
 
-            <FormKit
-                name="x_customer_service"
-                label="客服"
-                type="select"
-                :options="customerServiceOptions"
-                placeholder="请选择客服"
-                v-model="selectedCustomerServiceId"
-                :disabled="!customerServiceOptions.length"
-            />
+            <CustomerServiceSection v-model="formData.x_customer_service" />
 
             <div class="formkit-outer" style="position:relative;">
                 <label class="formkit-label">客户</label>
@@ -319,7 +311,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, nextTick, toRaw, watch } from 'vue'
-import { customerServiceOptions } from '@/data/customerServiceOptions'
+// import { customerServiceOptions } from '@/data/customerServiceOptions'
 import { vehicleServiceOptions, vehicleServiceTypeOptions } from '@/data/vehicleServiceOptions'
 // 客户来源选项（与Odoo selection字段保持一致）
 const customerSourceOptions = [
@@ -341,10 +333,12 @@ const vehicleLocationOptions = [
 import type { CrmLead } from '@/types/CrmLead'
 import type { ResPartner as ResPartnerType } from '@/types/ResPartner'
 import ResPartner from './ResPartner.vue'
+import CustomerServiceSection from './CustomerServiceSection.vue'
+import { customerServiceOptions } from '../data/customerServiceOptions'
 
 // 表单数据，模拟ID是否有值
 // 允许x_customer_service为[number, string]类型
-type CrmLeadWithArray = Omit<CrmLead, 'x_customer_service'> & { x_customer_service?: [number, string] }
+type CrmLeadWithArray = Omit<CrmLead, 'x_customer_service'> & { x_customer_service?: number | [number, string] }
 const formData = ref<Partial<CrmLeadWithArray>>({})
 // 用于FormKit的id字段双向绑定（字符串类型）
 const idString = computed({
@@ -355,8 +349,7 @@ const idString = computed({
     }
 })
 
-// 客服选择相关
-const selectedCustomerServiceId = ref<number | undefined>(undefined)
+// 客服选择相关（已交由FormKit表单上下文管理，无需单独变量）
 // 客户来源选择相关
 const selectedCustomerSourceId = ref<string | undefined>(undefined)
 // 一级菜单选中值
@@ -368,34 +361,7 @@ const filteredVehicleServiceTypeOptions = computed(() => {
     if (!selectedVehicleServiceId.value) return []
     return vehicleServiceTypeOptions.filter(opt => opt.parent === selectedVehicleServiceId.value)
 })
-// 客服双向同步
-watch(
-    () => formData.value.x_customer_service,
-    (xcs) => {
-        const arr = xcs ? Object.values(xcs) : []
-        if (arr.length === 2 && typeof arr[0] === 'number') {
-            selectedCustomerServiceId.value = arr[0]
-        } else {
-            selectedCustomerServiceId.value = undefined
-        }
-    },
-    { immediate: true }
-)
-watch(
-    selectedCustomerServiceId,
-    (val) => {
-        if (val === undefined) {
-            formData.value.x_customer_service = undefined
-            return
-        }
-        const found = (customerServiceOptions as Array<{ value: number, label: string }>).find((opt) => opt.value === val)
-        if (found) {
-            formData.value.x_customer_service = [found.value, found.label]
-        } else {
-            formData.value.x_customer_service = undefined
-        }
-    }
-)
+// 客服字段已由<FormKit name="x_customer_service" />自动管理，无需watch
 // 客户来源双向同步
 watch(
     () => formData.value.x_customer_source,
@@ -560,16 +526,14 @@ async function fetchLeadById(id: string) {
             } else {
                 selectedPartner.value = null
             }
-            // x_customer_service 只赋值formData，并强制触发v-model响应
-            const xcs = formData.value.x_customer_service
-            const arr = xcs ? Object.values(xcs) : []
-            if (arr.length === 2 && typeof arr[0] === 'number') {
-                await nextTick()
-                selectedCustomerServiceId.value = arr[0]
-            } else {
-                await nextTick()
-                selectedCustomerServiceId.value = undefined
+            // x_customer_service 只需赋值formData，FormKit会自动回显
+            // Odoo返回[x, y]数组，FormKit select只认id，需转为number类型id
+            if (Array.isArray(formData.value.x_customer_service) && formData.value.x_customer_service.length > 0) {
+                formData.value.x_customer_service = Number(formData.value.x_customer_service[0])
+            } else if (typeof formData.value.x_customer_service === 'string') {
+                formData.value.x_customer_service = Number(formData.value.x_customer_service)
             }
+            // 其它字段可按需补充
             // 其它字段可按需补充
         }
     } catch (e) {
@@ -580,23 +544,19 @@ async function fetchLeadById(id: string) {
 
 onMounted(() => {
     const id = getQueryParam('id')
-    const xcs = getQueryParam('x_customer_service')
     if (id) {
-        // 有id时，完全以后端数据为准，忽略x_customer_service参数
         fetchLeadById(id)
-    } else if (xcs) {
-        // 仅有x_customer_service参数时，确保options已初始化再赋值
-        nextTick(() => {
+    } else {
+        // 支持通过url参数x_customer_service设置客服字段默认值
+        const xcs = getQueryParam('x_customer_service')
+        if (xcs) {
             const xcsNum = Number(xcs)
-            const found = (customerServiceOptions as Array<{ value: number | string, label: string }>).find(opt => Number(opt.value) === xcsNum)
-            if (found) {
-                formData.value.x_customer_service = [Number(found.value), found.label]
-            } else {
-                formData.value.x_customer_service = undefined
+            // 只要是有效数字就设置，不限制特定ID列表
+            if (!isNaN(xcsNum) && xcsNum > 0) {
+                formData.value.x_customer_service = xcsNum
             }
-        })
+        }
     }
-    // ...existing code...
 })
 
 function onPartnerSelect(partner: ResPartnerType) {
