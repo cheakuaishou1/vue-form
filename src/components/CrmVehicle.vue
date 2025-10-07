@@ -25,35 +25,19 @@
                 :disabled="!customerSourceOptions.length"
             />
 
-            <FormKit
-                name="x_v_service"
-                label="汽车业务"
-                type="select"
-                :options="vehicleServiceOptions"
-                placeholder="请选择汽车业务"
-                v-model="selectedVehicleServiceId"
-                :disabled="!vehicleServiceOptions.length"
-            />
-
-            <FormKit
-                name="x_v_service_type"
-                label="业务类型"
-                type="select"
-                :options="filteredVehicleServiceTypeOptions"
-                placeholder="请选择业务类型"
-                v-model="selectedVehicleServiceTypeId"
-                :disabled="!filteredVehicleServiceTypeOptions.length || !selectedVehicleServiceId"
+            <VehicleServiceSelectSection
+                v-model="vehicleServiceModel"
             />
 
             <FormKit name="x_v_bmy" label="品牌型号年份" type="text" placeholder="请输入品牌型号年份"
                 label-class="formkit-label" v-model="formData.x_v_bmy" />
 
-            <FormKit v-if="selectedVehicleServiceId === '1'" 
+            <FormKit v-if="vehicleServiceModel.serviceId === '1'" 
                 name="x_v_duration" label="租赁时长" type="number" placeholder="请输入租赁时长"
                 label-class="formkit-label" v-model="xVDurationString" />
 
             <FormKit
-                v-if="selectedVehicleServiceId === '1'"
+                v-if="vehicleServiceModel.serviceId === '1'"
                 name="x_v_location"
                 label="用车地点"
                 type="select"
@@ -77,7 +61,7 @@
             </FormKit>
 
             <FormKit
-                v-if="selectedVehicleServiceId === '2'"
+                v-if="vehicleServiceModel.serviceId === '2'"
                 name="x_matching"
                 label="预算匹配度"
                 type="select"
@@ -91,7 +75,7 @@
             </FormKit>
 
             <FormKit
-                v-if="selectedVehicleServiceId === '1'"
+                v-if="vehicleServiceModel.serviceId === '1'"
                 name="x_v_activeness"
                 label="互动频率"
                 type="select"
@@ -265,7 +249,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, nextTick, toRaw, watch } from 'vue'
 // import { customerServiceOptions } from '@/data/customerServiceOptions'
-import { vehicleServiceOptions, vehicleServiceTypeOptions } from '@/data/vehicleServiceOptions'
+// import { vehicleServiceOptions, vehicleServiceTypeOptions } from '@/data/vehicleServiceOptions' // 不再需要，已移至组件内部
 // 客户来源选项（与Odoo selection字段保持一致）
 const customerSourceOptions = [
     { value: '1', label: '新客户' },
@@ -288,6 +272,7 @@ import type { ResPartner as ResPartnerType } from '@/types/ResPartner'
 import PartnerSelectSection from './PartnerSelectSection.vue'
 import CustomerServiceSection from './CustomerServiceSection.vue'
 import ReadOnlyFieldsSection from './ReadOnlyFieldsSection.vue'
+import VehicleServiceSelectSection from './VehicleServiceSelectSection.vue'
 
 // 表单数据，模拟ID是否有值
 // 允许x_customer_service为[number, string]类型，添加partner_name字段
@@ -308,15 +293,13 @@ const idString = computed({
 // 客服选择相关（已交由FormKit表单上下文管理，无需单独变量）
 // 客户来源选择相关
 const selectedCustomerSourceId = ref<string | undefined>(undefined)
-// 一级菜单选中值
-const selectedVehicleServiceId = ref<string | undefined>(undefined)
-// 二级菜单选中值
-const selectedVehicleServiceTypeId = ref<string | undefined>(undefined)
-// 二级菜单联动过滤
-const filteredVehicleServiceTypeOptions = computed(() => {
-    if (!selectedVehicleServiceId.value) return []
-    return vehicleServiceTypeOptions.filter(opt => opt.parent === selectedVehicleServiceId.value)
+
+// 汽车业务二级联动组件的v-model
+const vehicleServiceModel = ref({
+  serviceId: '',
+  serviceTypeId: ''
 })
+// 旧的汽车业务相关变量已移至 VehicleServiceSelectSection 组件内部
 // 客服字段已由<FormKit name="x_customer_service" />自动管理，无需watch
 // 客户来源双向同步
 watch(
@@ -332,46 +315,35 @@ watch(
         formData.value.x_customer_source = val
     }
 )
-// 一级菜单 <-> formData
+
+// vehicleServiceModel <-> formData 双向同步
+watch(
+    () => vehicleServiceModel.value,
+    (val) => {
+        formData.value.x_v_service = val.serviceId
+        formData.value.x_v_service_type = val.serviceTypeId
+    },
+    { deep: true }
+)
 watch(
     () => formData.value.x_v_service,
     (val) => {
-        selectedVehicleServiceId.value = val as string | undefined
-    },
-    { immediate: true }
-)
-let lastVServiceInit = true
-watch(
-    selectedVehicleServiceId,
-    (val, oldVal) => {
-        formData.value.x_v_service = val
-        // 仅在用户主动切换时清空二级菜单（即不是初始化或回填时）
-        if (!lastVServiceInit && val !== oldVal) {
-            selectedVehicleServiceTypeId.value = undefined
+        if (val !== vehicleServiceModel.value.serviceId) {
+            vehicleServiceModel.value.serviceId = val || ''
         }
-        lastVServiceInit = false
     },
     { immediate: true }
 )
-// 二级菜单 <-> formData
 watch(
     () => formData.value.x_v_service_type,
     (val) => {
-        // 保证类型为字符串，且 undefined/null 时不赋值
-        if (val === undefined || val === null) {
-            selectedVehicleServiceTypeId.value = undefined
-        } else {
-            selectedVehicleServiceTypeId.value = String(val)
+        if (val !== vehicleServiceModel.value.serviceTypeId) {
+            vehicleServiceModel.value.serviceTypeId = val || ''
         }
     },
     { immediate: true }
 )
-watch(
-    selectedVehicleServiceTypeId,
-    (val) => {
-        formData.value.x_v_service_type = val
-    }
-)
+// 汽车业务相关的watch逻辑已移至上方的 vehicleServiceModel 同步逻辑
 
 // x_v_duration 字段双向绑定字符串转换
 const xVDurationString = computed({
@@ -441,52 +413,19 @@ async function fetchLeadById(id: string) {
                 formData.value.partner_id = undefined
                 formData.value.partner_name = undefined
             }
-            // create_date 和 write_date 转为+7区时间
-            // 处理 'YYYY-MM-DD HH:mm:ss' 字符串为+7区
-            function toPlus7(str: string | undefined): string | undefined {
-                if (!str) return str
-                // 兼容 'YYYY-MM-DD HH:mm:ss' 格式
-                const m = str.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})$/)
-                if (m) {
-                    // 先转为UTC时间
-                    const utc = Date.UTC(
-                        Number(m[1]), Number(m[2]) - 1, Number(m[3]),
-                        Number(m[4]), Number(m[5]), Number(m[6])
-                    )
-                    // 加7小时
-                    const plus7 = utc + 7 * 3600 * 1000
-                    const d = new Date(plus7)
-                    const pad = (n: number) => n.toString().padStart(2, '0')
-                    return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`
-                }
-                return str
-            }
-            formData.value.create_date = toPlus7(formData.value.create_date as string)
-            formData.value.write_date = toPlus7(formData.value.write_date as string)
             // x_v_bmy为undefined或空字符串时转为空字符串，避免前端显示false
             if (formData.value.x_v_bmy === undefined || formData.value.x_v_bmy === null) {
-                formData.value.x_v_bmy = ''
-            }
-            // x_customer_feedback/x_remark为布尔false时转为空字符串，避免前端显示false
-            if (typeof formData.value.x_customer_feedback === 'boolean' && formData.value.x_customer_feedback === false) {
-                formData.value.x_customer_feedback = ''
-            }
-            if (typeof formData.value.x_remark === 'boolean' && formData.value.x_remark === false) {
-                formData.value.x_remark = ''
-            }
-            if (typeof formData.value.x_failure_cause === 'boolean' && formData.value.x_failure_cause === false) {
-                formData.value.x_failure_cause = ''
-            }
-            // partner_name 为布尔false时转为空字符串
-            if (typeof formData.value.partner_name === 'boolean' && formData.value.partner_name === false) {
-                formData.value.partner_name = ''
-            }
+                                formData.value.x_v_bmy = ''
+                        }
+                        // 批量处理为false时转为空字符串（类型断言消除ts报错）
+                        ['x_customer_feedback', 'x_remark', 'x_failure_cause', 'partner_name'].forEach(key => {
+                            if (typeof (formData.value as any)[key] === 'boolean' && (formData.value as any)[key] === false) {
+                                (formData.value as any)[key] = ''
+                            }
+                        })
             // 数据回填后，等待watch触发再调试输出
             await nextTick()
-            // 手动同步二级菜单v-model，确保回显
-            if (formData.value.x_v_service_type) {
-                selectedVehicleServiceTypeId.value = String(formData.value.x_v_service_type)
-            }
+            // 汽车业务字段回显由 VehicleServiceSelectSection 组件内部的 watch 自动处理
             // partner_id 已在上面处理
             // x_customer_service 只需赋值formData，FormKit会自动回显
             // Odoo返回[x, y]数组，FormKit select只认id，需转为number类型id
@@ -681,30 +620,5 @@ async function onSaveClick() {
     font-weight: bold;
 }
 
-.partner-dropdown {
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 100%;
-    z-index: 10;
-    background: #fff;
-    border: 1px solid #d1d5db;
-    border-radius: 0 0 6px 6px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-    max-height: 220px;
-    overflow-y: auto;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-.partner-dropdown-item {
-    padding: 8px 12px;
-    cursor: pointer;
-    font-size: 15px;
-    transition: background 0.15s;
-}
-.partner-dropdown-item:hover {
-    background: #f5f5f5;
-}
 
 </style>
