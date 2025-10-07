@@ -2,33 +2,8 @@
     <div>
     <h1 class="crm-title">汽车部CRM表单</h1>
         <FormKit type="form" @submit="submitHandler" :actions="false">
-            <FormKit name="id" label="商机ID" type="text" :placeholder="formData.id ? '商机ID' : '新建'" :disabled="true"
-                v-model="idString" />
+            <ReadOnlyFieldsSection :formData="formData" :idString="idString" />
             
-            <FormKit name="type" label="类型" type="select" validation="required" placeholder="请选择类型" value="opportunity"
-                :disabled="true">
-                <option value="lead">线索</option>
-                <option value="opportunity">商机</option>
-            </FormKit>
-
-            <FormKit
-                name="create_date"
-                label="登记日期"
-                type="text"
-                :value="formData.create_date"
-                :placeholder="formData.create_date ? formData.create_date : '无'"
-                :disabled="true"
-            />
-
-            <FormKit
-                name="write_date"
-                label="最后修改日期"
-                type="text"
-                :value="formData.write_date"
-                :placeholder="formData.write_date ? formData.write_date : '无'"
-                :disabled="true"
-            />
-
             <CustomerServiceSection v-model="formData.x_customer_service" />
 
             <div class="formkit-outer" style="position:relative;">
@@ -334,7 +309,7 @@ import type { CrmLead } from '@/types/CrmLead'
 import type { ResPartner as ResPartnerType } from '@/types/ResPartner'
 import ResPartner from './ResPartner.vue'
 import CustomerServiceSection from './CustomerServiceSection.vue'
-import { customerServiceOptions } from '../data/customerServiceOptions'
+import ReadOnlyFieldsSection from './ReadOnlyFieldsSection.vue'
 
 // 表单数据，模拟ID是否有值
 // 允许x_customer_service为[number, string]类型
