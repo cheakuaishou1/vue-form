@@ -89,17 +89,6 @@
             </FormKit>
 
             <FormKit
-                name="x_deal_today"
-                label="是否当日成交"
-                type="select"
-                placeholder="请选择"
-                label-class="formkit-label"
-                v-model="formData.x_deal_today"
-            >
-                <option value="1">是</option>
-                <option value="2">否</option>
-            </FormKit>
-            <FormKit
                 name="x_buy_insurance"
                 label="是否需要购买保险"
                 type="select"
@@ -109,30 +98,6 @@
             >
                 <option value="1">是</option>
                 <option value="2">否</option>
-            </FormKit>
-            <FormKit
-                name="x_urgent"
-                label="是否紧急"
-                type="select"
-                placeholder="请选择"
-                label-class="formkit-label"
-                v-model="formData.x_urgent"
-            >
-                <option value="1">是</option>
-                <option value="2">否</option>
-            </FormKit>
-
-            <FormKit
-                name="x_customer_level"
-                label="客户等级"
-                type="select"
-                placeholder="请选择客户等级"
-                label-class="formkit-label"
-                v-model="formData.x_customer_level"
-            >
-                <option value="1">VIP</option>
-                <option value="2">普通</option>
-                <option value="3">咨询</option>
             </FormKit>
 
             <FormKit
@@ -212,15 +177,6 @@
             />
 
             <FormKit
-                name="x_customer_feedback"
-                label="客户反馈/建议"
-                type="text"
-                placeholder="请输入客户反馈或建议"
-                label-class="formkit-label"
-                v-model="formData.x_customer_feedback"
-            />
-
-            <FormKit
                 name="x_failure_cause"
                 label="失败原因"
                 type="text"
@@ -229,15 +185,10 @@
                 v-model="formData.x_failure_cause"
             />
 
-            <FormKit
-                name="x_remark"
-                label="本次交易备注"
-                type="text"
-                placeholder="请输入本次交易备注"
-                label-class="formkit-label"
-                v-model="formData.x_remark"
-            />
-
+            <CommonFormFieldsSection
+                v-model="commonFieldsModel"
+            />            
+            
             <div style="margin-top: 24px; text-align: center; display: flex; justify-content: center; gap: 16px;">
                 <button v-if="!formData.id" type="submit" class="formkit-submit custom-btn">提交</button>
                 <button v-if="formData.id" type="button" class="custom-btn" @click="onSaveClick">保存</button>
@@ -273,6 +224,7 @@ import PartnerSelectSection from './PartnerSelectSection.vue'
 import CustomerServiceSection from './CustomerServiceSection.vue'
 import ReadOnlyFieldsSection from './ReadOnlyFieldsSection.vue'
 import VehicleServiceSelectSection from './VehicleServiceSelectSection.vue'
+import CommonFormFieldsSection from './CommonFormFieldsSection.vue'
 
 // 表单数据，模拟ID是否有值
 // 允许x_customer_service为[number, string]类型，添加partner_name字段
@@ -298,6 +250,15 @@ const selectedCustomerSourceId = ref<string | undefined>(undefined)
 const vehicleServiceModel = ref({
   serviceId: '',
   serviceTypeId: ''
+})
+
+// 通用字段组件的v-model
+const commonFieldsModel = ref({
+  x_deal_today: '',
+  x_urgent: '',
+  x_customer_level: '',
+  x_customer_feedback: '',
+  x_remark: ''
 })
 // 旧的汽车业务相关变量已移至 VehicleServiceSelectSection 组件内部
 // 客服字段已由<FormKit name="x_customer_service" />自动管理，无需watch
@@ -342,6 +303,32 @@ watch(
         }
     },
     { immediate: true }
+)
+
+// commonFieldsModel <-> formData 双向同步
+watch(
+    () => commonFieldsModel.value,
+    (val) => {
+        formData.value.x_deal_today = val.x_deal_today
+        formData.value.x_urgent = val.x_urgent
+        formData.value.x_customer_level = val.x_customer_level
+        formData.value.x_customer_feedback = val.x_customer_feedback
+        formData.value.x_remark = val.x_remark
+    },
+    { deep: true }
+)
+watch(
+    () => ({
+        x_deal_today: formData.value.x_deal_today,
+        x_urgent: formData.value.x_urgent,
+        x_customer_level: formData.value.x_customer_level,
+        x_customer_feedback: formData.value.x_customer_feedback,
+        x_remark: formData.value.x_remark
+    }),
+    (val) => {
+        Object.assign(commonFieldsModel.value, val)
+    },
+    { immediate: true, deep: true }
 )
 // 汽车业务相关的watch逻辑已移至上方的 vehicleServiceModel 同步逻辑
 

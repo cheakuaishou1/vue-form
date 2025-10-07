@@ -72,10 +72,8 @@ const filteredTypeOptions = computed(() => {
 
 // 监听一级变化，只在用户操作时自动清空二级
 watch(serviceId, (val, oldVal) => {
-  console.log('serviceId watch triggered:', { val, oldVal, isExternalUpdate: isExternalUpdate.value })
   if (val !== oldVal && !isExternalUpdate.value) {
     // 只有用户主动选择时才清空二级菜单
-    console.log('Clearing serviceTypeId due to user selection')
     serviceTypeId.value = ''
   }
   emit('update:modelValue', { serviceId: val, serviceTypeId: serviceTypeId.value })
@@ -86,20 +84,15 @@ watch(serviceTypeId, (val) => {
 })
 // 外部v-model变化时同步内部
 watch(() => props.modelValue, async (val) => {
-  console.log('VehicleServiceSelectSection props.modelValue changed:', val)
   if (val) {
     // 标记为外部更新，避免自动清空二级菜单
     isExternalUpdate.value = true
-    
     if (val.serviceId !== undefined && val.serviceId !== serviceId.value) {
-      console.log('Setting serviceId from', serviceId.value, 'to', val.serviceId)
       serviceId.value = val.serviceId
     }
     if (val.serviceTypeId !== undefined && val.serviceTypeId !== serviceTypeId.value) {
-      console.log('Setting serviceTypeId from', serviceTypeId.value, 'to', val.serviceTypeId)
       serviceTypeId.value = val.serviceTypeId
     }
-    
     // 等待下一个事件循环再重置标记，确保所有watch都执行完毕
     await nextTick()
     isExternalUpdate.value = false
