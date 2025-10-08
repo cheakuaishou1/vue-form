@@ -17,15 +17,15 @@ export interface CrmLead {
   /** 颜色索引 */
   color?: number;
   /** 公司 */
-  company_id?: number;
+  company_id?: number | [number, string];
   /** 联系人姓名 */
   contact_name?: string;
   /** 国家/地区 */
-  country_id?: number;
+  country_id?: number | [number, string];
   /** 创建日期 */
   create_date?: string;
   /** 创建人 */
-  create_uid?: number;
+  create_uid?: number | [number, string];
   /** 最后操作 */
   date_automation_last?: string;
   /** 关闭日期 */
@@ -61,21 +61,21 @@ export interface CrmLead {
   /** 电子邮件质量 */
   email_state?: string;
   /** 源事件 */
-  event_id?: number;
+  event_id?: number | [number, string];
   /** 注册规则 */
-  event_lead_rule_id?: number;
+  event_lead_rule_id?: number | [number, string];
   /** 预估佣金 */
   expected_revenue?: number;
   /** 工作岗位 */
   function?: string;
   /** 语言 */
-  lang_id?: number;
+  lang_id?: number | [number, string];
   /** 属性 */
   lead_properties?: any;
   /** 丢失原因 */
-  lost_reason_id?: number;
+  lost_reason_id?: number | [number, string];
   /** Medium */
-  medium_id?: number;
+  medium_id?: number | [number, string];
   /** 退回 */
   message_bounce?: number;
   /** 手机号码 */
@@ -83,7 +83,7 @@ export interface CrmLead {
   /** 订单 */
   order_ids?: number[];
   /** 客户 */
-  partner_id?: number;
+  partner_id?: number | [number, string];
   /** 公司名称 */
   partner_name?: string;
   /** 电话号码 */
@@ -115,11 +115,11 @@ export interface CrmLead {
   /** Reveal ID */
   reveal_id?: string;
   /** Source */
-  source_id?: number;
+  source_id?: number | [number, string];
   /** 阶段 */
-  stage_id?: number;
+  stage_id?: number | [number, string];
   /** 省/州 */
-  state_id?: number;
+  state_id?: number | [number, string];
   /** 街道 */
   street?: string;
   /** 街道2 */
@@ -127,11 +127,11 @@ export interface CrmLead {
   /** 标签 */
   tag_ids?: number[];
   /** 销售团队 */
-  team_id?: number;
+  team_id?: number | [number, string];
   /** 标题 */
-  title?: number;
+  title?: number | [number, string];
   /** 销售人员 */
-  user_id?: number;
+  user_id?: number | [number, string];
   /** 网络访问者 */
   visitor_ids?: number[];
   /** 网站 */
@@ -141,7 +141,7 @@ export interface CrmLead {
   /** 最后更新日期 */
   write_date?: string;
   /** 最后更新人 */
-  write_uid?: number;
+  write_uid?: number | [number, string];
   /** 邮编 */
   zip?: string;
 
@@ -159,7 +159,7 @@ export interface CrmLead {
   /** 客户等级 */
   x_customer_level?: string;
   /** 客服 */
-  x_customer_service?: number;
+  x_customer_service?: number | [number, string];
   /** 客户来源 */
   x_customer_source?: string;
   /** 成交金额 */
@@ -171,7 +171,7 @@ export interface CrmLead {
   /** 是否当日成交 */
   x_deal_today?: string;
   /** 新销售人员 */
-  x_employee_id?: number;
+  x_employee_id?: number | [number, string];
   /** 预估预算 */
   x_est_budget?: number;
   /** 预估佣金 */

@@ -7,7 +7,7 @@
             <CustomerServiceSection v-model="formData.x_customer_service" />
 
             <PartnerSelectSection 
-                v-model="formData.partner_id" 
+                v-model="partnerIdForComponent" 
                 v-model:partnerName="formData.partner_name"
             />
             
@@ -118,25 +118,43 @@ const vehicleLocationOptions = [
   { value: '7', label: '边境' },
 ]
 import type { CrmLead } from '@/types/CrmLead'
+import { useCrmSubmit } from '@/composables/useCrmSubmit'
+import { useCrmLead } from '@/composables/useCrmLead'
 import PartnerSelectSection from './PartnerSelectSection.vue'
 import CustomerServiceSection from './CustomerServiceSection.vue'
 import ReadOnlyFieldsSection from './ReadOnlyFieldsSection.vue'
 import VehicleServiceSelectSection from './VehicleServiceSelectSection.vue'
 import CommonFormFieldsSection from './CommonFormFieldsSection.vue'
 
-// 表单数据，模拟ID是否有值
-// 允许x_customer_service为[number, string]类型，添加partner_name字段
-type CrmLeadWithArray = Omit<CrmLead, 'x_customer_service'> & { 
-  x_customer_service?: number | [number, string]
-  partner_name?: string
-}
-const formData = ref<Partial<CrmLeadWithArray>>({})
+// 表单数据
+const formData = ref<Partial<CrmLead>>({})
+
+// 使用提交相关的 composable
+const { submitHandler, onSaveClick } = useCrmSubmit(formData)
+
+// 使用数据获取相关的 composable
+const { fetchLeadById, getQueryParam } = useCrmLead(formData)
+
 // 用于FormKit的id字段双向绑定（字符串类型）
 const idString = computed({
     get: () => formData.value.id ? String(formData.value.id) : '',
     set: (v: string) => {
         // 只允许外部赋值为数字或空
         formData.value.id = v ? Number(v) : undefined
+    }
+})
+
+// 处理 partner_id 的类型转换，适配 PartnerSelectSection 组件
+const partnerIdForComponent = computed({
+    get: () => {
+        const partnerId = formData.value.partner_id
+        if (Array.isArray(partnerId)) {
+            return partnerId[0] || null
+        }
+        return partnerId || null
+    },
+    set: (value: number | null) => {
+        formData.value.partner_id = value || undefined
     }
 })
 
@@ -257,69 +275,16 @@ const xVDurationString = computed({
 // customerServiceOptions 已从独立数据文件导入
 
 
-// 解析URL参数
-function getQueryParam(name: string): string | null {
-    const params = new URLSearchParams(window.location.search)
-    return params.get(name)
-}
 
-// 根据ID获取详情并填充表单
-async function fetchLeadById(id: string) {
-    try {
-        const res = await fetch(`https://dvie1yqu31.execute-api.ap-southeast-1.amazonaws.com/pro/fient/crm.lead/${id}`)
-        const data = await res.json()
-        if (data && data.result && data.result.length > 0) {
-            const lead = data.result[0]
-            // 批量填充主表单字段
-            Object.assign(formData.value, lead)
-            
-            // 处理特殊字段 - 在 Object.assign 之后处理，避免被覆盖
-            // partner_id 处理
-            if (Array.isArray(lead.partner_id) && lead.partner_id.length >= 2) {
-                formData.value.partner_id = lead.partner_id[0] // 只保留ID
-                formData.value.partner_name = lead.partner_id[1] // 单独设置name
-            } else if (typeof lead.partner_id === 'number') {
-                formData.value.partner_id = lead.partner_id
-                formData.value.partner_name = undefined
-            } else {
-                formData.value.partner_id = undefined
-                formData.value.partner_name = undefined
-            }
-            // x_v_bmy为undefined或空字符串时转为空字符串，避免前端显示false
-            if (formData.value.x_v_bmy === undefined || formData.value.x_v_bmy === null) {
-                                formData.value.x_v_bmy = ''
-                        }
-                        // 批量处理为false时转为空字符串（类型断言消除ts报错）
-                        ['x_customer_feedback', 'x_remark', 'x_failure_cause', 'partner_name'].forEach(key => {
-                            if (typeof (formData.value as any)[key] === 'boolean' && (formData.value as any)[key] === false) {
-                                (formData.value as any)[key] = ''
-                            }
-                        })
-            // 数据回填后，等待watch触发再调试输出
-            await nextTick()
-            // 汽车业务字段回显由 VehicleServiceSelectSection 组件内部的 watch 自动处理
-            // partner_id 已在上面处理
-            // x_customer_service 只需赋值formData，FormKit会自动回显
-            // Odoo返回[x, y]数组，FormKit select只认id，需转为number类型id
-            if (Array.isArray(formData.value.x_customer_service) && formData.value.x_customer_service.length > 0) {
-                formData.value.x_customer_service = Number(formData.value.x_customer_service[0])
-            } else if (typeof formData.value.x_customer_service === 'string') {
-                formData.value.x_customer_service = Number(formData.value.x_customer_service)
-            }
-            // 其它字段可按需补充
-            // 其它字段可按需补充
-        }
-    } catch (e) {
-        // 可选：错误提示
-        // alert('获取详情失败')
-    }
-}
 
 onMounted(() => {
     const id = getQueryParam('id')
     if (id) {
         fetchLeadById(id)
     } else {
+        // 新建时设置默认值
+        formData.value.type = 'opportunity'
+        
         // 支持通过url参数x_customer_service设置客服字段默认值
         const xcs = getQueryParam('x_customer_service')
         if (xcs) {
@@ -336,95 +301,6 @@ onMounted(() => {
 // ...existing code...
 
 /* 合并下拉样式到主 <style scoped> 块 */
-
-async function submitHandler(data: CrmLead) {
-    // 合并客户ID到data
-    // PartnerSelectSection 直接绑定 partner_id，无需额外赋值
-    // 只在ID为空时才提交
-    if (!formData.value.id) {
-        try {
-            const payload = {
-                name: data.name,
-                type: data.type,
-                partner_id: data.partner_id
-            }
-            const res = await fetch('https://dvie1yqu31.execute-api.ap-southeast-1.amazonaws.com/pro/fient/crm.lead', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
-            })
-            const result = await res.json()
-            if (result && result.result) {
-                formData.value.id = result.result
-                // 可选：弹窗提示
-                alert('创建成功，ID为：' + result.result)
-            } else {
-                alert('创建失败，未返回ID')
-            }
-        } catch (e) {
-            alert('提交失败：' + (e instanceof Error ? e.message : e))
-        }
-    } else {
-        alert('已有ID，不能重复创建！')
-    }
-}
-async function onSaveClick() {
-    if (!formData.value.id) {
-        alert('请先创建商机，或通过ID参数加载后再保存！')
-        return
-    }
-    // 只提交页面实际字段
-    const patchData: Record<string, any> = {}
-    // 只包含页面字段
-    if (formData.value.name !== undefined) patchData.name = formData.value.name
-    if (formData.value.type !== undefined) patchData.type = formData.value.type
-    if (formData.value.partner_id !== undefined) patchData.partner_id = formData.value.partner_id
-    if (formData.value.x_customer_service !== undefined) patchData.x_customer_service = formData.value.x_customer_service
-    if (formData.value.x_customer_source !== undefined) patchData.x_customer_source = formData.value.x_customer_source
-    if (formData.value.x_v_service !== undefined) patchData.x_v_service = formData.value.x_v_service
-    if (formData.value.x_v_service_type !== undefined) patchData.x_v_service_type = formData.value.x_v_service_type
-    if (formData.value.x_v_bmy !== undefined) patchData.x_v_bmy = formData.value.x_v_bmy
-    if (formData.value.x_v_duration !== undefined) patchData.x_v_duration = formData.value.x_v_duration
-    if (formData.value.x_v_location !== undefined) patchData.x_v_location = formData.value.x_v_location
-    if (formData.value.x_v_clarity !== undefined) patchData.x_v_clarity = formData.value.x_v_clarity
-    if (formData.value.x_v_activeness !== undefined) patchData.x_v_activeness = formData.value.x_v_activeness
-    if (formData.value.x_matching !== undefined) patchData.x_matching = formData.value.x_matching
-    if (formData.value.x_deal_today !== undefined) patchData.x_deal_today = formData.value.x_deal_today
-    if (formData.value.x_buy_insurance !== undefined) patchData.x_buy_insurance = formData.value.x_buy_insurance
-    if (formData.value.x_urgent !== undefined) patchData.x_urgent = formData.value.x_urgent
-    if (formData.value.x_customer_level !== undefined) patchData.x_customer_level = formData.value.x_customer_level
-    if (formData.value.x_customer_feedback !== undefined) patchData.x_customer_feedback = formData.value.x_customer_feedback
-    if (formData.value.x_remark !== undefined) patchData.x_remark = formData.value.x_remark
-    if (formData.value.x_status !== undefined) patchData.x_status = formData.value.x_status
-    if (formData.value.x_remind_date !== undefined) patchData.x_remind_date = formData.value.x_remind_date
-    if (formData.value.x_est_budget !== undefined) patchData.x_est_budget = formData.value.x_est_budget
-    if (formData.value.x_est_commission !== undefined) patchData.x_est_commission = formData.value.x_est_commission
-    if (formData.value.x_failure_cause !== undefined) patchData.x_failure_cause = formData.value.x_failure_cause
-    if (formData.value.x_deal_date !== undefined) patchData.x_deal_date = formData.value.x_deal_date
-    if (formData.value.x_deal_amount !== undefined) patchData.x_deal_amount = formData.value.x_deal_amount
-    if (formData.value.x_deal_commission !== undefined) patchData.x_deal_commission = formData.value.x_deal_commission
-    // ...可根据需要继续添加其它字段...
-
-    // 客户ID处理
-    // PartnerSelectSection 直接绑定 partner_id，无需额外赋值
-    try {
-        const res = await fetch(`https://dvie1yqu31.execute-api.ap-southeast-1.amazonaws.com/pro/fient/crm.lead/${formData.value.id}`, {
-            method: 'PATCH',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(patchData)
-        })
-        const result = await res.json()
-        if (result && result.result === true) {
-            alert('保存成功！')
-        } else if (result && result.error && result.error.data && result.error.data.message) {
-            alert('保存失败：' + result.error.data.message)
-        } else {
-            alert('保存失败，未知错误')
-        }
-    } catch (e) {
-        alert('保存失败：' + (e instanceof Error ? e.message : e))
-    }
-}
 </script>
 
 <style scoped>
