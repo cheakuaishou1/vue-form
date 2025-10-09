@@ -51,6 +51,20 @@
             </FormKit>
 
             <FormKit
+                v-if="vehicleServiceModel.serviceId === '1'"
+                name="x_v_activeness"
+                label="互动频率"
+                type="select"
+                placeholder="请选择互动频率"
+                label-class="formkit-label"
+                v-model="formData.x_v_activeness"
+            >
+                <option value="1">高频</option>
+                <option value="2">普通</option>
+                <option value="3">被动</option>
+            </FormKit>
+
+            <FormKit
                 v-if="vehicleServiceModel.serviceId === '2'"
                 name="x_matching"
                 label="预算匹配度"
@@ -64,19 +78,6 @@
                 <option value="3">低</option>
             </FormKit>
 
-            <FormKit
-                v-if="vehicleServiceModel.serviceId === '1'"
-                name="x_v_activeness"
-                label="互动频率"
-                type="select"
-                placeholder="请选择互动频率"
-                label-class="formkit-label"
-                v-model="formData.x_v_activeness"
-            >
-                <option value="1">高频</option>
-                <option value="2">普通</option>
-                <option value="3">被动</option>
-            </FormKit>
 
             <FormKit
                 name="x_buy_insurance"

@@ -1,0 +1,299 @@
+<template>
+    <div>
+    <h1 class="crm-title">财税部CRM表单</h1>
+        <FormKit type="form" @submit="submitHandler" :actions="false">
+            <ReadOnlyFieldsSection :formData="formData" :idString="idString" />
+
+            <CustomerServiceSection v-model="formData.x_customer_service" />
+
+            <PartnerSelectSection 
+                v-model="partnerIdForComponent" 
+                v-model:partnerName="formData.partner_name"
+            />
+            
+
+            <FormKit name="name" label="商机名称" type="text" validation="required" placeholder="请输入商机名称"
+                label-class="formkit-label" v-model="formData.name" />
+
+            <TaxServiceSelectSection
+                v-model="taxServiceModel"
+            />
+
+            <FormKit name="x_v_bmy" label="品牌型号年份" type="text" placeholder="请输入品牌型号年份"
+                label-class="formkit-label" v-model="formData.x_v_bmy" />
+
+            <FormKit v-if="taxServiceModel.serviceId === '1'" 
+                name="x_v_duration" label="租赁时长" type="number" placeholder="请输入租赁时长"
+                label-class="formkit-label" v-model="xVDurationString" />
+
+            <FormKit
+                v-if="taxServiceModel.serviceId === '1'"
+                name="x_v_location"
+                label="用车地点"
+                type="select"
+                :options="vehicleLocationOptions"
+                placeholder="请选择客人主要用车地点"
+                label-class="formkit-label"
+                v-model="formData.x_v_location"
+            />
+
+            <FormKit
+                name="x_v_clarity"
+                label="需求明确度"
+                type="select"
+                placeholder="请选择需求明确度"
+                label-class="formkit-label"
+                v-model="formData.x_v_clarity"
+            >
+                <option value="1">高</option>
+                <option value="2">中</option>
+                <option value="3">低</option>
+            </FormKit>
+
+            <FormKit
+                v-if="taxServiceModel.serviceId === '1'"
+                name="x_v_activeness"
+                label="互动频率"
+                type="select"
+                placeholder="请选择互动频率"
+                label-class="formkit-label"
+                v-model="formData.x_v_activeness"
+            >
+                <option value="1">高频</option>
+                <option value="2">普通</option>
+                <option value="3">被动</option>
+            </FormKit>
+
+            <FormKit
+                v-if="taxServiceModel.serviceId === '2'"
+                name="x_matching"
+                label="预算匹配度"
+                type="select"
+                placeholder="请选择预算匹配度"
+                label-class="formkit-label"
+                v-model="formData.x_matching"
+            >
+                <option value="1">高</option>
+                <option value="2">中</option>
+                <option value="3">低</option>
+            </FormKit>
+
+
+            <FormKit
+                name="x_buy_insurance"
+                label="是否需要购买保险"
+                type="select"
+                placeholder="请选择"
+                label-class="formkit-label"
+                v-model="formData.x_buy_insurance"
+            >
+                <option value="1">是</option>
+                <option value="2">否</option>
+            </FormKit>
+
+            <CommonFormFieldsSection
+                v-model="commonFieldsModel"
+            />            
+            
+            <div style="margin-top: 24px; text-align: center; display: flex; justify-content: center; gap: 16px;">
+                <button v-if="!formData.id" type="submit" class="formkit-submit custom-btn">提交</button>
+                <button v-if="formData.id" type="button" class="custom-btn" @click="onSaveClick">保存</button>
+            </div>
+        </FormKit>
+    </div>
+</template>
+
+<script setup lang="ts">
+import { ref, computed, onMounted, nextTick, toRaw, watch } from 'vue'
+// import { customerServiceOptions } from '@/data/customerServiceOptions'
+// import { vehicleServiceOptions, vehicleServiceTypeOptions } from '@/data/vehicleServiceOptions' // 不再需要，已移至组件内部
+
+// 用车地点选项（与Odoo selection字段保持一致）
+const vehicleLocationOptions = [
+  { value: '1', label: '金边' },
+  { value: '2', label: '西港' },
+  { value: '3', label: '财通' },
+  { value: '4', label: '木牌' },
+  { value: '5', label: '干拉' },
+  { value: '6', label: '特本克蒙' },
+  { value: '7', label: '边境' },
+]
+import type { CrmLead } from '@/types/CrmLead'
+import { useCrmSubmit } from '@/composables/useCrmSubmit'
+import { useCrmLead } from '@/composables/useCrmLead'
+import PartnerSelectSection from './PartnerSelectSection.vue'
+import CustomerServiceSection from './CustomerServiceSection.vue'
+import ReadOnlyFieldsSection from './ReadOnlyFieldsSection.vue'
+import VehicleServiceSelectSection from './VehicleServiceSelectSection.vue'
+import CommonFormFieldsSection from './CommonFormFieldsSection.vue'
+import TaxServiceSelectSection from './TaxServiceSelectSection.vue'
+
+// 表单数据
+const formData = ref<Partial<CrmLead>>({})
+
+// 使用提交相关的 composable
+const { submitHandler, onSaveClick } = useCrmSubmit(formData)
+
+// 使用数据获取相关的 composable
+const { fetchLeadById, getQueryParam } = useCrmLead(formData)
+
+// 用于FormKit的id字段双向绑定（字符串类型）
+const idString = computed({
+    get: () => formData.value.id ? String(formData.value.id) : '',
+    set: (v: string) => {
+        // 只允许外部赋值为数字或空
+        formData.value.id = v ? Number(v) : undefined
+    }
+})
+
+// 处理 partner_id 的类型转换，适配 PartnerSelectSection 组件
+const partnerIdForComponent = computed({
+    get: () => {
+        const partnerId = formData.value.partner_id
+        if (Array.isArray(partnerId)) {
+            return partnerId[0] || null
+        }
+        return partnerId || null
+    },
+    set: (value: number | null) => {
+        formData.value.partner_id = value || undefined
+    }
+})
+
+
+// 财税业务二级联动组件的v-model
+const taxServiceModel = ref({
+  serviceId: '',
+  serviceTypeId: ''
+})
+
+// 通用字段组件的v-model
+const commonFieldsModel = ref({
+  x_customer_source: '',
+  x_status: '',
+  x_deal_date: '',
+  x_deal_amount: '',
+  x_deal_commission: '',
+  x_remind_date: '',
+  x_failure_cause: '',
+  x_est_budget: '',
+  x_est_commission: '',
+  x_deal_today: '',
+  x_urgent: '',
+  x_customer_level: '',
+  x_customer_feedback: '',
+  x_remark: ''
+})
+// 旧的汽车业务相关变量已移至 VehicleServiceSelectSection 组件内部
+// 客服字段已由<FormKit name="x_customer_service" />自动管理，无需watch
+// 客户来源字段现在由 CommonFormFieldsSection 组件管理
+
+// taxServiceModel <-> formData 双向同步
+watch(
+    () => taxServiceModel.value,
+    (val) => {
+        formData.value.x_t_service = val.serviceId
+        formData.value.x_t_service_type = val.serviceTypeId
+    },
+    { deep: true }
+)
+watch(
+    () => formData.value.x_t_service,
+    (val) => {
+        if (val !== taxServiceModel.value.serviceId) {
+            taxServiceModel.value.serviceId = val || ''
+        }
+    },
+    { immediate: true }
+)
+watch(
+    () => formData.value.x_t_service_type,
+    (val) => {
+        if (val !== taxServiceModel.value.serviceTypeId) {
+            taxServiceModel.value.serviceTypeId = val || ''
+        }
+    },
+    { immediate: true }
+)
+
+// commonFieldsModel <-> formData 双向同步
+watch(
+    () => commonFieldsModel.value,
+    (val) => {
+        formData.value.x_customer_source = val.x_customer_source
+        formData.value.x_status = val.x_status
+        formData.value.x_deal_date = val.x_deal_date
+        // 数值字段需要转换为number类型
+        formData.value.x_deal_amount = val.x_deal_amount ? Number(val.x_deal_amount) : undefined
+        formData.value.x_deal_commission = val.x_deal_commission ? Number(val.x_deal_commission) : undefined
+        formData.value.x_remind_date = val.x_remind_date
+        formData.value.x_failure_cause = val.x_failure_cause
+        formData.value.x_est_budget = val.x_est_budget ? Number(val.x_est_budget) : undefined
+        formData.value.x_est_commission = val.x_est_commission ? Number(val.x_est_commission) : undefined
+        formData.value.x_deal_today = val.x_deal_today
+        formData.value.x_urgent = val.x_urgent
+        formData.value.x_customer_level = val.x_customer_level
+        formData.value.x_customer_feedback = val.x_customer_feedback
+        formData.value.x_remark = val.x_remark
+    },
+    { deep: true }
+)
+watch(
+    () => ({
+        x_customer_source: formData.value.x_customer_source,
+        x_status: formData.value.x_status,
+        x_deal_date: formData.value.x_deal_date,
+        // 数值字段从number转为string
+        x_deal_amount: formData.value.x_deal_amount !== undefined && formData.value.x_deal_amount !== null ? String(formData.value.x_deal_amount) : '',
+        x_deal_commission: formData.value.x_deal_commission !== undefined && formData.value.x_deal_commission !== null ? String(formData.value.x_deal_commission) : '',
+        x_remind_date: formData.value.x_remind_date,
+        x_failure_cause: formData.value.x_failure_cause,
+        x_est_budget: formData.value.x_est_budget !== undefined && formData.value.x_est_budget !== null ? String(formData.value.x_est_budget) : '',
+        x_est_commission: formData.value.x_est_commission !== undefined && formData.value.x_est_commission !== null ? String(formData.value.x_est_commission) : '',
+        x_deal_today: formData.value.x_deal_today,
+        x_urgent: formData.value.x_urgent,
+        x_customer_level: formData.value.x_customer_level,
+        x_customer_feedback: formData.value.x_customer_feedback,
+        x_remark: formData.value.x_remark
+    }),
+    (val) => {
+        Object.assign(commonFieldsModel.value, val)
+    },
+    { immediate: true, deep: true }
+)
+// 汽车业务相关的watch逻辑已移至上方的 vehicleServiceModel 同步逻辑
+
+// x_v_duration 字段双向绑定字符串转换
+const xVDurationString = computed({
+    get: () => formData.value.x_v_duration !== undefined && formData.value.x_v_duration !== null ? String(formData.value.x_v_duration) : '',
+    set: (v: string) => {
+        formData.value.x_v_duration = v ? Number(v) : undefined
+    }
+})
+
+
+onMounted(() => {
+    const id = getQueryParam('id')
+    if (id) {
+        fetchLeadById(id)
+    } else {
+        // 新建时设置默认值
+        formData.value.type = 'opportunity'
+        
+        // 支持通过url参数x_customer_service设置客服字段默认值
+        const xcs = getQueryParam('x_customer_service')
+        if (xcs) {
+            const xcsNum = Number(xcs)
+            // 只要是有效数字就设置，不限制特定ID列表
+            if (!isNaN(xcsNum) && xcsNum > 0) {
+                formData.value.x_customer_service = xcsNum
+            }
+        }
+    }
+})
+
+</script>
+
+<style scoped>
+
+</style>
