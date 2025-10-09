@@ -158,7 +158,6 @@ const partnerIdForComponent = computed({
     }
 })
 
-// 客服选择相关（已交由FormKit表单上下文管理，无需单独变量）
 
 // 汽车业务二级联动组件的v-model
 const vehicleServiceModel = ref({
@@ -271,12 +270,6 @@ const xVDurationString = computed({
 })
 
 
-
-// customerServiceOptions 已从独立数据文件导入
-
-
-
-
 onMounted(() => {
     const id = getQueryParam('id')
     if (id) {
@@ -297,76 +290,8 @@ onMounted(() => {
     }
 })
 
-// 样式：下拉列表
-// ...existing code...
-
-/* 合并下拉样式到主 <style scoped> 块 */
 </script>
 
 <style scoped>
-.custom-select-input-wrapper {
-    position: relative;
-    display: flex;
-    align-items: center;
-    width: 100%;
-    max-width: 400px;
-}
-
-.custom-select-input {
-    width: 100%;
-    box-sizing: border-box;
-    padding: 8px 32px 8px 8px;
-    border: 1px solid #d1d5db;
-    border-radius: 6px;
-    background: #fff;
-    font-size: 16px;
-    outline: none;
-    cursor: pointer;
-    transition: border-color 0.2s;
-    height: 38px;
-}
-
-.custom-select-input:focus {
-    border-color: #409eff;
-}
-
-.custom-select-search {
-    position: absolute;
-    right: 10px;
-    top: 50%;
-    transform: translateY(-50%);
-    display: flex;
-    align-items: center;
-    pointer-events: auto;
-    cursor: pointer;
-    user-select: none;
-}
-
-/* 自定义按钮样式，可根据需要调整 */
-.custom-btn {
-    background: #409eff;
-    color: #fff;
-    border: none;
-    border-radius: 4px;
-    padding: 8px 32px;
-    font-size: 16px;
-    cursor: pointer;
-    transition: background 0.2s;
-}
-
-.custom-btn:hover {
-    background: #3076c9;
-}
-
-
-
-.crm-title {
-    text-align: left;
-    width: 100%;
-    margin: 24px 0 16px 0;
-    font-size: 2rem;
-    font-weight: bold;
-}
-
 
 </style>
