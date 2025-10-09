@@ -1,11 +1,11 @@
 <template>
   <div class="center-container">
-    <CrmTax />
+    <CrmLicense />
   </div>
 </template>
 
 <script setup lang="ts">
-import CrmTax from './components/CrmTax.vue';
+import CrmLicense from './components/CrmLicense.vue';
 
 // import CrmVehicle from './components/CrmVehicle.vue'
 

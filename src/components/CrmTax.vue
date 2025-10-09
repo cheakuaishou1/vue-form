@@ -33,7 +33,6 @@
             </FormKit>
 
             <FormKit
-                v-if="taxServiceModel.serviceId === '1'"
                 name="x_t_activeness"
                 label="互动频率"
                 type="select"

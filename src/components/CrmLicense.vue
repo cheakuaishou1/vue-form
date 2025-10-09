@@ -1,0 +1,273 @@
+<template>
+    <div>
+    <h1 class="crm-title">证照部CRM表单</h1>
+        <FormKit type="form" @submit="submitHandler" :actions="false">
+            <ReadOnlyFieldsSection :formData="formData" :idString="idString" />
+
+            <CustomerServiceSection v-model="formData.x_customer_service" />
+
+            <PartnerSelectSection 
+                v-model="partnerIdForComponent" 
+                v-model:partnerName="formData.partner_name"
+            />
+            
+
+            <FormKit name="name" label="商机名称" type="text" validation="required" placeholder="请输入商机名称"
+                label-class="formkit-label" v-model="formData.name" />
+
+            <LicenseServiceSelectSection
+                v-model="licenseServiceModel"
+            />
+
+            <FormKit
+                name="x_multiple_service"
+                label="多项业务办理"
+                type="select"
+                placeholder="请选择等级"
+                label-class="formkit-label"
+                v-model="formData.x_multiple_service"
+            >
+                <option value="1">高</option>
+                <option value="2">中</option>
+                <option value="3">低</option>
+            </FormKit>
+
+            <FormKit
+                name="x_l_activeness"
+                label="互动频率"
+                type="select"
+                placeholder="请选择互动频率"
+                label-class="formkit-label"
+                v-model="formData.x_l_activeness"
+            >
+                <option value="1">高频</option>
+                <option value="2">普通</option>
+                <option value="3">被动</option>
+            </FormKit>
+
+            <FormKit
+                name="x_advance_payment"
+                label="是否垫付"
+                type="select"
+                placeholder="请选择"
+                label-class="formkit-label"
+                v-model="formData.x_advance_payment"
+            >
+                <option value="1">是</option>
+                <option value="2">否</option>
+            </FormKit>
+
+            <FormKit
+                name="x_expedited"
+                label="是否加急"
+                type="select"
+                placeholder="请选择"
+                label-class="formkit-label"
+                v-model="formData.x_expedited"
+            >
+                <option value="1">是</option>
+                <option value="2">否</option>
+            </FormKit>
+
+            <CommonFormFieldsSection
+                v-model="commonFieldsModel"
+            />            
+            
+            <div style="margin-top: 24px; text-align: center; display: flex; justify-content: center; gap: 16px;">
+                <button v-if="!formData.id" type="submit" class="formkit-submit custom-btn">提交</button>
+                <button v-if="formData.id" type="button" class="custom-btn" @click="onSaveClick">保存</button>
+            </div>
+        </FormKit>
+    </div>
+</template>
+
+<script setup lang="ts">
+import { ref, computed, onMounted, watch } from 'vue'
+
+import type { CrmLead } from '@/types/CrmLead'
+import { useCrmSubmit } from '@/composables/useCrmSubmit'
+import { useCrmLead } from '@/composables/useCrmLead'
+import PartnerSelectSection from './PartnerSelectSection.vue'
+import CustomerServiceSection from './CustomerServiceSection.vue'
+import ReadOnlyFieldsSection from './ReadOnlyFieldsSection.vue'
+import CommonFormFieldsSection from './CommonFormFieldsSection.vue'
+import LicenseServiceSelectSection from './LicenseServiceSelectSection.vue'
+
+// 表单数据
+const formData = ref<Partial<CrmLead>>({})
+
+// 使用提交相关的 composable
+const { submitHandler, onSaveClick } = useCrmSubmit(formData)
+
+// 使用数据获取相关的 composable
+const { fetchLeadById, getQueryParam } = useCrmLead(formData)
+
+// 用于FormKit的id字段双向绑定（字符串类型）
+const idString = computed({
+    get: () => formData.value.id ? String(formData.value.id) : '',
+    set: (v: string) => {
+        // 只允许外部赋值为数字或空
+        formData.value.id = v ? Number(v) : undefined
+    }
+})
+
+// 处理 partner_id 的类型转换，适配 PartnerSelectSection 组件
+const partnerIdForComponent = computed({
+    get: () => {
+        const partnerId = formData.value.partner_id
+        if (Array.isArray(partnerId)) {
+            return partnerId[0] || null
+        }
+        return partnerId || null
+    },
+    set: (value: number | null) => {
+        formData.value.partner_id = value || undefined
+    }
+})
+
+
+// 证照业务二级联动组件的v-model
+const licenseServiceModel = ref({
+  serviceId: '',
+  serviceTypeId: ''
+})
+
+// 通用字段组件的v-model
+const commonFieldsModel = ref({
+  x_customer_source: '',
+  x_status: '',
+  x_deal_date: '',
+  x_deal_amount: '',
+  x_deal_commission: '',
+  x_remind_date: '',
+  x_failure_cause: '',
+  x_est_budget: '',
+  x_est_commission: '',
+  x_deal_today: '',
+  x_urgent: '',
+  x_customer_level: '',
+  x_customer_feedback: '',
+  x_remark: ''
+})
+
+// licenseServiceModel <-> formData 双向同步
+watch(
+    () => licenseServiceModel.value,
+    (val) => {
+        formData.value.x_l_service = val.serviceId
+        formData.value.x_l_service_type = val.serviceTypeId
+    },
+    { deep: true }
+)
+watch(
+    () => formData.value.x_l_service,
+    (val) => {
+        if (val !== licenseServiceModel.value.serviceId) {
+            licenseServiceModel.value.serviceId = val || ''
+        }
+    },
+    { immediate: true }
+)
+watch(
+    () => formData.value.x_l_service_type,
+    (val) => {
+        if (val !== licenseServiceModel.value.serviceTypeId) {
+            licenseServiceModel.value.serviceTypeId = val || ''
+        }
+    },
+    { immediate: true }
+)
+
+// commonFieldsModel <-> formData 双向同步
+watch(
+    () => commonFieldsModel.value,
+    (val) => {
+        formData.value.x_customer_source = val.x_customer_source
+        formData.value.x_status = val.x_status
+        formData.value.x_deal_date = val.x_deal_date
+        // 数值字段需要转换为number类型
+        formData.value.x_deal_amount = val.x_deal_amount ? Number(val.x_deal_amount) : undefined
+        formData.value.x_deal_commission = val.x_deal_commission ? Number(val.x_deal_commission) : undefined
+        formData.value.x_remind_date = val.x_remind_date
+        formData.value.x_failure_cause = val.x_failure_cause
+        formData.value.x_est_budget = val.x_est_budget ? Number(val.x_est_budget) : undefined
+        formData.value.x_est_commission = val.x_est_commission ? Number(val.x_est_commission) : undefined
+        formData.value.x_deal_today = val.x_deal_today
+        formData.value.x_urgent = val.x_urgent
+        formData.value.x_customer_level = val.x_customer_level
+        formData.value.x_customer_feedback = val.x_customer_feedback
+        formData.value.x_remark = val.x_remark
+    },
+    { deep: true }
+)
+watch(
+    () => ({
+        x_customer_source: formData.value.x_customer_source,
+        x_status: formData.value.x_status,
+        x_deal_date: formData.value.x_deal_date,
+        // 数值字段从number转为string
+        x_deal_amount: formData.value.x_deal_amount !== undefined && formData.value.x_deal_amount !== null ? String(formData.value.x_deal_amount) : '',
+        x_deal_commission: formData.value.x_deal_commission !== undefined && formData.value.x_deal_commission !== null ? String(formData.value.x_deal_commission) : '',
+        x_remind_date: formData.value.x_remind_date,
+        x_failure_cause: formData.value.x_failure_cause,
+        x_est_budget: formData.value.x_est_budget !== undefined && formData.value.x_est_budget !== null ? String(formData.value.x_est_budget) : '',
+        x_est_commission: formData.value.x_est_commission !== undefined && formData.value.x_est_commission !== null ? String(formData.value.x_est_commission) : '',
+        x_deal_today: formData.value.x_deal_today,
+        x_urgent: formData.value.x_urgent,
+        x_customer_level: formData.value.x_customer_level,
+        x_customer_feedback: formData.value.x_customer_feedback,
+        x_remark: formData.value.x_remark
+    }),
+    (val) => {
+        Object.assign(commonFieldsModel.value, val)
+    },
+    { immediate: true, deep: true }
+)
+
+onMounted(() => {
+    const id = getQueryParam('id')
+    if (id) {
+        fetchLeadById(id)
+    } else {
+        // 新建时设置默认值
+        formData.value.type = 'opportunity'
+        
+        // 支持通过url参数x_customer_service设置客服字段默认值
+        const xcs = getQueryParam('x_customer_service')
+        if (xcs) {
+            const xcsNum = Number(xcs)
+            // 只要是有效数字就设置，不限制特定ID列表
+            if (!isNaN(xcsNum) && xcsNum > 0) {
+                formData.value.x_customer_service = xcsNum
+            }
+        }
+    }
+})
+
+</script>
+
+<style scoped>
+/* 自定义按钮样式 */
+.custom-btn {
+    background: #409eff;
+    color: #fff;
+    border: none;
+    border-radius: 4px;
+    padding: 8px 32px;
+    font-size: 16px;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.custom-btn:hover {
+    background: #3076c9;
+}
+
+.crm-title {
+    text-align: left;
+    width: 100%;
+    margin: 24px 0 16px 0;
+    font-size: 2rem;
+    font-weight: bold;
+}
+</style>

@@ -20,7 +20,8 @@ export function useCrmSubmit(formData: Ref<Partial<CrmLead>>) {
       'stage_id', 'user_id', 'team_id', 'partner_id', 'company_id', 
       'campaign_id', 'medium_id', 'source_id', 'country_id', 'state_id',
       'title', 'lang_id', 'create_uid', 'write_uid', 'lost_reason_id',
-      'activity_type_id', 'activity_user_id', 'event_id', 'event_lead_rule_id'
+      'activity_type_id', 'activity_user_id', 'event_id', 'event_lead_rule_id',
+      'x_customer_service', 'x_employee_id'
     ]
     
     for (const [key, value] of Object.entries(data)) {
