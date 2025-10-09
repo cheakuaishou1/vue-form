@@ -4,7 +4,7 @@
         <FormKit type="form" @submit="submitHandler" :actions="false">
             <ReadOnlyFieldsSection :formData="formData" :idString="idString" />
 
-            <CustomerServiceSection v-model="formData.x_customer_service" />
+            <CustomerServiceSection v-model="formData.x_customer_service" department="license" />
 
             <PartnerSelectSection 
                 v-model="partnerIdForComponent" 

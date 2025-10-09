@@ -3,9 +3,9 @@
     name="x_customer_service"
     label="客服"
     type="select"
-    :options="customerServiceOptions"
+    :options="filteredOptions"
     placeholder="请选择客服"
-    :disabled="!customerServiceOptions.length"
+    :disabled="!filteredOptions.length"
     :model-value="displayValue"
     @update:model-value="handleUpdate"
   />
@@ -66,11 +66,39 @@ const customerServiceOptions = [
 // 定义 props 和 emits 来支持 v-model
 const props = defineProps<{
   modelValue?: number | [number, string]
+  // 可选：通过ID数组过滤显示的客服选项
+  allowedIds?: number[]
+  // 可选：通过部门名称过滤（如果客服有部门标识）
+  department?: 'vehicle' | 'tax' | 'license' | 'all'
 }>()
 
 const emit = defineEmits<{
   'update:modelValue': [value: number | undefined]
 }>()
+
+// 根据过滤条件计算可用的客服选项
+const filteredOptions = computed(() => {
+  // 如果指定了allowedIds，只显示这些ID的客服
+  if (props.allowedIds && props.allowedIds.length > 0) {
+    return customerServiceOptions.filter(option => props.allowedIds!.includes(option.value))
+  }
+  
+  // 如果指定了部门，可以根据部门过滤（需要你补充具体的部门逻辑）
+  if (props.department && props.department !== 'all') {
+    // 这里可以根据实际需求定义各部门对应的客服ID
+    const departmentMapping: Record<string, number[]> = {
+      vehicle: [3, 21], // 汽车部客服IDs
+      tax: [64, 55], // 财税部客服IDs  
+      license: [48, 65] // 证照部客服IDs
+    }
+    
+    const allowedIds = departmentMapping[props.department] || []
+    return customerServiceOptions.filter(option => allowedIds.includes(option.value))
+  }
+  
+  // 默认显示所有客服
+  return customerServiceOptions
+})
 
 // 计算显示值：如果是数组则取第一个元素，否则直接使用
 const displayValue = computed(() => {

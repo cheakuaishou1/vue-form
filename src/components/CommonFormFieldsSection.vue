@@ -91,13 +91,13 @@
 
     <FormKit
       v-if="localData.x_status === '1' || localData.x_status === '2'"
-      name="x_est_commission"
+      name="expected_revenue"
       label="预估佣金"
       type="number"
       step="0.01"
       placeholder="请输入预估佣金"
       label-class="formkit-label"
-      v-model="localData.x_est_commission"
+      v-model="localData.expected_revenue"
     />
 
     <FormKit
@@ -125,28 +125,6 @@
     </FormKit>
 
     <FormKit
-      name="x_customer_level"
-      label="客户等级"
-      type="select"
-      placeholder="请选择客户等级"
-      label-class="formkit-label"
-      v-model="localData.x_customer_level"
-    >
-      <option value="1">VIP</option>
-      <option value="2">普通</option>
-      <option value="3">咨询</option>
-    </FormKit>
-
-    <FormKit
-      name="x_customer_feedback"
-      label="客户反馈/建议"
-      type="text"
-      placeholder="请输入客户反馈或建议"
-      label-class="formkit-label"
-      v-model="localData.x_customer_feedback"
-    />
-
-    <FormKit
       name="x_remark"
       label="本次交易备注"
       type="text"
@@ -168,11 +146,9 @@ interface CommonFields {
   x_remind_date?: string
   x_failure_cause?: string
   x_est_budget?: string
-  x_est_commission?: string
+  expected_revenue?: string
   x_deal_today?: string
   x_urgent?: string
-  x_customer_level?: string
-  x_customer_feedback?: string
   x_remark?: string
 }
 
@@ -182,7 +158,6 @@ const props = defineProps<{
 const emit = defineEmits<{
   'update:modelValue': [value: CommonFields]
 }>()
-
 const localData = ref<CommonFields>({
   x_customer_source: props.modelValue?.x_customer_source || '',
   x_status: props.modelValue?.x_status || '',
@@ -192,11 +167,9 @@ const localData = ref<CommonFields>({
   x_remind_date: props.modelValue?.x_remind_date || '',
   x_failure_cause: props.modelValue?.x_failure_cause || '',
   x_est_budget: props.modelValue?.x_est_budget || '',
-  x_est_commission: props.modelValue?.x_est_commission || '',
+  expected_revenue: props.modelValue?.expected_revenue || '',
   x_deal_today: props.modelValue?.x_deal_today || '',
   x_urgent: props.modelValue?.x_urgent || '',
-  x_customer_level: props.modelValue?.x_customer_level || '',
-  x_customer_feedback: props.modelValue?.x_customer_feedback || '',
   x_remark: props.modelValue?.x_remark || ''
 })
 
@@ -245,20 +218,14 @@ watch(
       if (val.x_est_budget !== undefined && val.x_est_budget !== localData.value.x_est_budget) {
         localData.value.x_est_budget = val.x_est_budget
       }
-      if (val.x_est_commission !== undefined && val.x_est_commission !== localData.value.x_est_commission) {
-        localData.value.x_est_commission = val.x_est_commission
+      if (val.expected_revenue !== undefined && val.expected_revenue !== localData.value.expected_revenue) {
+        localData.value.expected_revenue = val.expected_revenue
       }
       if (val.x_deal_today !== undefined && val.x_deal_today !== localData.value.x_deal_today) {
         localData.value.x_deal_today = val.x_deal_today
       }
       if (val.x_urgent !== undefined && val.x_urgent !== localData.value.x_urgent) {
         localData.value.x_urgent = val.x_urgent
-      }
-      if (val.x_customer_level !== undefined && val.x_customer_level !== localData.value.x_customer_level) {
-        localData.value.x_customer_level = val.x_customer_level
-      }
-      if (val.x_customer_feedback !== undefined && val.x_customer_feedback !== localData.value.x_customer_feedback) {
-        localData.value.x_customer_feedback = val.x_customer_feedback
       }
       if (val.x_remark !== undefined && val.x_remark !== localData.value.x_remark) {
         localData.value.x_remark = val.x_remark

@@ -7,8 +7,6 @@
 <script setup lang="ts">
 import CrmLicense from './components/CrmLicense.vue';
 
-// import CrmVehicle from './components/CrmVehicle.vue'
-
 </script>
 
 <style scoped>
