@@ -79,6 +79,8 @@ export function useCrmSubmit(formData: Ref<Partial<CrmLead>>) {
         if (result && result.result) {
           formData.value.id = result.result
           alert('创建成功，ID为：' + result.result)
+          // 自动重定向到新记录页面
+          window.location.href = `${window.location.origin}${window.location.pathname}?id=${result.result}`
         } else {
           alert('创建失败，未返回ID')
         }

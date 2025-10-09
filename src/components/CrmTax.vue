@@ -19,31 +19,13 @@
                 v-model="taxServiceModel"
             />
 
-            <FormKit name="x_v_bmy" label="品牌型号年份" type="text" placeholder="请输入品牌型号年份"
-                label-class="formkit-label" v-model="formData.x_v_bmy" />
-
-            <FormKit v-if="taxServiceModel.serviceId === '1'" 
-                name="x_v_duration" label="租赁时长" type="number" placeholder="请输入租赁时长"
-                label-class="formkit-label" v-model="xVDurationString" />
-
             <FormKit
-                v-if="taxServiceModel.serviceId === '1'"
-                name="x_v_location"
-                label="用车地点"
-                type="select"
-                :options="vehicleLocationOptions"
-                placeholder="请选择客人主要用车地点"
-                label-class="formkit-label"
-                v-model="formData.x_v_location"
-            />
-
-            <FormKit
-                name="x_v_clarity"
+                name="x_t_clarity"
                 label="需求明确度"
                 type="select"
                 placeholder="请选择需求明确度"
                 label-class="formkit-label"
-                v-model="formData.x_v_clarity"
+                v-model="formData.x_t_clarity"
             >
                 <option value="1">高</option>
                 <option value="2">中</option>
@@ -52,43 +34,16 @@
 
             <FormKit
                 v-if="taxServiceModel.serviceId === '1'"
-                name="x_v_activeness"
+                name="x_t_activeness"
                 label="互动频率"
                 type="select"
                 placeholder="请选择互动频率"
                 label-class="formkit-label"
-                v-model="formData.x_v_activeness"
+                v-model="formData.x_t_activeness"
             >
                 <option value="1">高频</option>
                 <option value="2">普通</option>
                 <option value="3">被动</option>
-            </FormKit>
-
-            <FormKit
-                v-if="taxServiceModel.serviceId === '2'"
-                name="x_matching"
-                label="预算匹配度"
-                type="select"
-                placeholder="请选择预算匹配度"
-                label-class="formkit-label"
-                v-model="formData.x_matching"
-            >
-                <option value="1">高</option>
-                <option value="2">中</option>
-                <option value="3">低</option>
-            </FormKit>
-
-
-            <FormKit
-                name="x_buy_insurance"
-                label="是否需要购买保险"
-                type="select"
-                placeholder="请选择"
-                label-class="formkit-label"
-                v-model="formData.x_buy_insurance"
-            >
-                <option value="1">是</option>
-                <option value="2">否</option>
             </FormKit>
 
             <CommonFormFieldsSection
@@ -104,27 +59,14 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, nextTick, toRaw, watch } from 'vue'
-// import { customerServiceOptions } from '@/data/customerServiceOptions'
-// import { vehicleServiceOptions, vehicleServiceTypeOptions } from '@/data/vehicleServiceOptions' // 不再需要，已移至组件内部
+import { ref, computed, onMounted, watch } from 'vue'
 
-// 用车地点选项（与Odoo selection字段保持一致）
-const vehicleLocationOptions = [
-  { value: '1', label: '金边' },
-  { value: '2', label: '西港' },
-  { value: '3', label: '财通' },
-  { value: '4', label: '木牌' },
-  { value: '5', label: '干拉' },
-  { value: '6', label: '特本克蒙' },
-  { value: '7', label: '边境' },
-]
 import type { CrmLead } from '@/types/CrmLead'
 import { useCrmSubmit } from '@/composables/useCrmSubmit'
 import { useCrmLead } from '@/composables/useCrmLead'
 import PartnerSelectSection from './PartnerSelectSection.vue'
 import CustomerServiceSection from './CustomerServiceSection.vue'
 import ReadOnlyFieldsSection from './ReadOnlyFieldsSection.vue'
-import VehicleServiceSelectSection from './VehicleServiceSelectSection.vue'
 import CommonFormFieldsSection from './CommonFormFieldsSection.vue'
 import TaxServiceSelectSection from './TaxServiceSelectSection.vue'
 
@@ -184,9 +126,6 @@ const commonFieldsModel = ref({
   x_customer_feedback: '',
   x_remark: ''
 })
-// 旧的汽车业务相关变量已移至 VehicleServiceSelectSection 组件内部
-// 客服字段已由<FormKit name="x_customer_service" />自动管理，无需watch
-// 客户来源字段现在由 CommonFormFieldsSection 组件管理
 
 // taxServiceModel <-> formData 双向同步
 watch(
@@ -261,16 +200,6 @@ watch(
     },
     { immediate: true, deep: true }
 )
-// 汽车业务相关的watch逻辑已移至上方的 vehicleServiceModel 同步逻辑
-
-// x_v_duration 字段双向绑定字符串转换
-const xVDurationString = computed({
-    get: () => formData.value.x_v_duration !== undefined && formData.value.x_v_duration !== null ? String(formData.value.x_v_duration) : '',
-    set: (v: string) => {
-        formData.value.x_v_duration = v ? Number(v) : undefined
-    }
-})
-
 
 onMounted(() => {
     const id = getQueryParam('id')
@@ -295,5 +224,27 @@ onMounted(() => {
 </script>
 
 <style scoped>
+/* 自定义按钮样式 */
+.custom-btn {
+    background: #409eff;
+    color: #fff;
+    border: none;
+    border-radius: 4px;
+    padding: 8px 32px;
+    font-size: 16px;
+    cursor: pointer;
+    transition: background 0.2s;
+}
 
+.custom-btn:hover {
+    background: #3076c9;
+}
+
+.crm-title {
+    text-align: left;
+    width: 100%;
+    margin: 24px 0 16px 0;
+    font-size: 2rem;
+    font-weight: bold;
+}
 </style>
