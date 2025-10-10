@@ -1,12 +1,11 @@
 <template>
   <div class="center-container">
-    <CrmLicense />
+    <router-view />
   </div>
 </template>
 
 <script setup lang="ts">
-import CrmLicense from './components/CrmLicense.vue';
-
+// 不再需要直接导入组件，路由会处理组件加载
 </script>
 
 <style scoped>

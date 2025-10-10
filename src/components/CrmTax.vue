@@ -1,6 +1,9 @@
 <template>
     <div>
-    <h1 class="crm-title">财税部CRM表单</h1>
+        <div class="nav-header">
+            <router-link to="/" class="back-home-link">← 返回首页</router-link>
+        </div>
+        <h1 class="crm-title">财税部CRM表单</h1>
         <FormKit type="form" @submit="submitHandler" :actions="false">
             <ReadOnlyFieldsSection :formData="formData" :idString="idString" />
 
@@ -78,7 +81,7 @@ const formData = ref<Partial<CrmLead>>({})
 const { submitHandler, onSaveClick } = useCrmSubmit(formData)
 
 // 使用数据获取相关的 composable
-const { fetchLeadById, getQueryParam } = useCrmLead(formData)
+const { fetchLeadById, getQueryParam, watchRouteQuery } = useCrmLead(formData)
 
 // 用于FormKit的id字段双向绑定（字符串类型）
 const idString = computed({
@@ -196,6 +199,9 @@ watch(
     { immediate: true, deep: true }
 )
 
+// 启用路由查询参数监听
+watchRouteQuery()
+
 onMounted(() => {
     const id = getQueryParam('id')
     if (id) {
@@ -233,6 +239,23 @@ onMounted(() => {
 
 .custom-btn:hover {
     background: #3076c9;
+}
+
+.nav-header {
+    margin-bottom: 20px;
+}
+
+.back-home-link {
+    color: #409eff;
+    text-decoration: none;
+    font-size: 16px;
+    display: inline-flex;
+    align-items: center;
+    transition: color 0.2s;
+}
+
+.back-home-link:hover {
+    color: #66b1ff;
 }
 
 .crm-title {

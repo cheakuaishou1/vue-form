@@ -1,8 +1,10 @@
 import type { Ref } from 'vue'
-import { nextTick } from 'vue'
+import { nextTick, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import type { CrmLead } from '@/types/CrmLead'
 
 export function useCrmLead(formData: Ref<Partial<CrmLead>>) {
+  const route = useRoute()
   
   /**
    * 根据ID获取商机详情并填充表单
@@ -62,15 +64,48 @@ export function useCrmLead(formData: Ref<Partial<CrmLead>>) {
   }
 
   /**
-   * 解析URL参数
+   * 解析URL参数 - 使用Vue Router的route对象
    */
   function getQueryParam(name: string): string | null {
-    const params = new URLSearchParams(window.location.search)
-    return params.get(name)
+    const value = route.query[name]
+    return Array.isArray(value) ? value[0] || null : value || null
+  }
+
+  /**
+   * 监听路由查询参数变化，自动加载数据
+   */
+  function watchRouteQuery() {
+    watch(
+      () => route.query.id,
+      (newId, oldId) => {
+        if (newId && newId !== oldId) {
+          // 当ID参数变化时，自动加载数据
+          fetchLeadById(newId as string)
+        } else if (!newId && oldId) {
+          // 当ID参数被移除时，清空表单数据
+          Object.keys(formData.value).forEach(key => {
+            delete (formData.value as any)[key]
+          })
+          // 设置默认值
+          formData.value.type = 'opportunity'
+          
+          // 检查是否有客服预设参数
+          const xcs = getQueryParam('x_customer_service')
+          if (xcs) {
+            const xcsNum = Number(xcs)
+            if (!isNaN(xcsNum) && xcsNum > 0) {
+              formData.value.x_customer_service = xcsNum
+            }
+          }
+        }
+      },
+      { immediate: true }
+    )
   }
 
   return {
     fetchLeadById,
-    getQueryParam
+    getQueryParam,
+    watchRouteQuery
   }
 }
