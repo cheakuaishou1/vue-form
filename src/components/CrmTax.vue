@@ -20,6 +20,7 @@
             />
 
             <FormKit
+                v-if="commonFieldsModel.x_status === '1' || commonFieldsModel.x_status === '2'"
                 name="x_t_clarity"
                 label="需求明确度"
                 type="select"
@@ -33,6 +34,7 @@
             </FormKit>
 
             <FormKit
+                v-if="commonFieldsModel.x_status === '1' || commonFieldsModel.x_status === '2'"
                 name="x_t_activeness"
                 label="互动频率"
                 type="select"
@@ -118,11 +120,9 @@ const commonFieldsModel = ref({
   x_remind_date: '',
   x_failure_cause: '',
   x_est_budget: '',
-  x_est_commission: '',
+  expected_revenue: '',
   x_deal_today: '',
   x_urgent: '',
-  x_customer_level: '',
-  x_customer_feedback: '',
   x_remark: ''
 })
 
@@ -167,11 +167,9 @@ watch(
         formData.value.x_remind_date = val.x_remind_date
         formData.value.x_failure_cause = val.x_failure_cause
         formData.value.x_est_budget = val.x_est_budget ? Number(val.x_est_budget) : undefined
-        formData.value.x_est_commission = val.x_est_commission ? Number(val.x_est_commission) : undefined
+        formData.value.expected_revenue = val.expected_revenue ? Number(val.expected_revenue) : undefined
         formData.value.x_deal_today = val.x_deal_today
         formData.value.x_urgent = val.x_urgent
-        formData.value.x_customer_level = val.x_customer_level
-        formData.value.x_customer_feedback = val.x_customer_feedback
         formData.value.x_remark = val.x_remark
     },
     { deep: true }
@@ -187,11 +185,9 @@ watch(
         x_remind_date: formData.value.x_remind_date,
         x_failure_cause: formData.value.x_failure_cause,
         x_est_budget: formData.value.x_est_budget !== undefined && formData.value.x_est_budget !== null ? String(formData.value.x_est_budget) : '',
-        x_est_commission: formData.value.x_est_commission !== undefined && formData.value.x_est_commission !== null ? String(formData.value.x_est_commission) : '',
+        expected_revenue: formData.value.expected_revenue !== undefined && formData.value.expected_revenue !== null ? String(formData.value.expected_revenue) : '',
         x_deal_today: formData.value.x_deal_today,
         x_urgent: formData.value.x_urgent,
-        x_customer_level: formData.value.x_customer_level,
-        x_customer_feedback: formData.value.x_customer_feedback,
         x_remark: formData.value.x_remark
     }),
     (val) => {
