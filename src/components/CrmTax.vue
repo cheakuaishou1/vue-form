@@ -23,6 +23,10 @@
                 v-model="taxServiceModel"
             />
 
+            <CommonFormFieldsSection
+                v-model="commonFieldsModel"
+            />         
+
             <FormKit
                 v-if="commonFieldsModel.x_status === '1' || commonFieldsModel.x_status === '2'"
                 name="x_t_clarity"
@@ -49,11 +53,7 @@
                 <option value="1">高频</option>
                 <option value="2">普通</option>
                 <option value="3">被动</option>
-            </FormKit>
-
-            <CommonFormFieldsSection
-                v-model="commonFieldsModel"
-            />            
+            </FormKit>   
             
             <div style="margin-top: 24px; text-align: center; display: flex; justify-content: center; gap: 16px;">
                 <button v-if="!formData.id" type="submit" class="formkit-submit custom-btn">提交</button>

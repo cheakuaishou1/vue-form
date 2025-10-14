@@ -23,6 +23,10 @@
                 v-model="licenseServiceModel"
             />
 
+            <CommonFormFieldsSection
+                v-model="commonFieldsModel"
+            />    
+
             <FormKit
                 v-if="commonFieldsModel.x_status === '1' || commonFieldsModel.x_status === '2'"
                 name="x_multiple_service"
@@ -74,10 +78,7 @@
                 <option value="1">是</option>
                 <option value="2">否</option>
             </FormKit>
-
-            <CommonFormFieldsSection
-                v-model="commonFieldsModel"
-            />            
+        
             
             <div style="margin-top: 24px; text-align: center; display: flex; justify-content: center; gap: 16px;">
                 <button v-if="!formData.id" type="submit" class="formkit-submit custom-btn">提交</button>

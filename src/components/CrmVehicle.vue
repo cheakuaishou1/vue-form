@@ -42,34 +42,6 @@
             />
 
             <FormKit
-                v-if="(vehicleServiceModel.serviceId === '1' || vehicleServiceModel.serviceId === '2') && (commonFieldsModel.x_status === '1' || commonFieldsModel.x_status === '2')"
-                name="x_v_clarity"
-                label="需求明确度"
-                type="select"
-                placeholder="请选择需求明确度"
-                label-class="formkit-label"
-                v-model="formData.x_v_clarity"
-            >
-                <option value="1">高</option>
-                <option value="2">中</option>
-                <option value="3">低</option>
-            </FormKit>
-
-            <FormKit
-                v-if="vehicleServiceModel.serviceId === '1' && (commonFieldsModel.x_status === '1' || commonFieldsModel.x_status === '2')"
-                name="x_v_activeness"
-                label="互动频率"
-                type="select"
-                placeholder="请选择互动频率"
-                label-class="formkit-label"
-                v-model="formData.x_v_activeness"
-            >
-                <option value="1">高频</option>
-                <option value="2">普通</option>
-                <option value="3">被动</option>
-            </FormKit>
-
-            <FormKit
                 v-if="vehicleServiceModel.serviceId === '2' && (commonFieldsModel.x_status === '1' || commonFieldsModel.x_status === '2')"
                 name="x_matching"
                 label="预算匹配度"
@@ -98,7 +70,35 @@
 
             <CommonFormFieldsSection
                 v-model="commonFieldsModel"
-            />            
+            />    
+            
+            <FormKit
+                v-if="(vehicleServiceModel.serviceId === '1' || vehicleServiceModel.serviceId === '2') && (commonFieldsModel.x_status === '1' || commonFieldsModel.x_status === '2')"
+                name="x_v_clarity"
+                label="需求明确度"
+                type="select"
+                placeholder="请选择需求明确度"
+                label-class="formkit-label"
+                v-model="formData.x_v_clarity"
+            >
+                <option value="1">高</option>
+                <option value="2">中</option>
+                <option value="3">低</option>
+            </FormKit>
+
+            <FormKit
+                v-if="vehicleServiceModel.serviceId === '1' && (commonFieldsModel.x_status === '1' || commonFieldsModel.x_status === '2')"
+                name="x_v_activeness"
+                label="互动频率"
+                type="select"
+                placeholder="请选择互动频率"
+                label-class="formkit-label"
+                v-model="formData.x_v_activeness"
+            >
+                <option value="1">高频</option>
+                <option value="2">普通</option>
+                <option value="3">被动</option>
+            </FormKit>
             
             <div style="margin-top: 24px; text-align: center; display: flex; justify-content: center; gap: 16px;">
                 <button v-if="!formData.id" type="submit" class="formkit-submit custom-btn">提交</button>
