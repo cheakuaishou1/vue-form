@@ -2,6 +2,7 @@
     <div>
         <div class="nav-header">
             <router-link to="/" class="back-home-link">← 返回首页</router-link>
+            <button v-if="formData.id" type="button" class="new-btn" @click="onNewClick">+ 新建</button>
         </div>
         <h1 class="crm-title">证照部CRM表单</h1>
         <FormKit type="form" @submit="submitHandler" :actions="false">
@@ -102,7 +103,7 @@ import LicenseServiceSelectSection from './LicenseServiceSelectSection.vue'
 const formData = ref<Partial<CrmLead>>({})
 
 // 使用提交相关的 composable
-const { submitHandler, onSaveClick } = useCrmSubmit(formData)
+const { submitHandler, onSaveClick, onNewClick } = useCrmSubmit(formData, 'license')
 
 // 使用数据获取相关的 composable
 const { fetchLeadById, getQueryParam, watchRouteQuery } = useCrmLead(formData)
@@ -244,6 +245,9 @@ onMounted(() => {
             }
         }
     }
+    
+    // 证照部固定设置 team_id 为 8
+    formData.value.team_id = 8
 })
 
 </script>
@@ -267,6 +271,40 @@ onMounted(() => {
 
 .nav-header {
     margin-bottom: 20px;
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 16px;
+}
+
+.new-btn {
+    background-color: #28a745;
+    color: white;
+    border: none;
+    padding: 6px 12px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    transition: background-color 0.2s;
+    white-space: nowrap;
+}
+
+.new-btn:hover {
+    background-color: #218838;
+}
+
+/* 移动端适配 */
+@media (max-width: 768px) {
+    .nav-header {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+    
+    .new-btn {
+        font-size: 12px;
+        padding: 4px 8px;
+    }
 }
 
 .back-home-link {

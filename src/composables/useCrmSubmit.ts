@@ -1,7 +1,9 @@
 import type { Ref } from 'vue'
+import { useRouter } from 'vue-router'
 import type { CrmLead } from '@/types/CrmLead'
 
-export function useCrmSubmit(formData: Ref<Partial<CrmLead>>) {
+export function useCrmSubmit(formData: Ref<Partial<CrmLead>>, department?: string) {
+  const router = useRouter()
   
   /**
    * 清理数据，移除空字符串的日期字段和只读字段
@@ -80,8 +82,11 @@ export function useCrmSubmit(formData: Ref<Partial<CrmLead>>) {
         if (result && result.result) {
           formData.value.id = result.result
           alert('创建成功，ID为：' + result.result)
-          // 自动重定向到新记录页面
-          window.location.href = `${window.location.origin}${window.location.pathname}?id=${result.result}`
+          // 使用Vue Router进行重定向，保持当前路由并添加id参数
+          router.push({
+            path: router.currentRoute.value.path,
+            query: { ...router.currentRoute.value.query, id: result.result }
+          })
         } else {
           alert('创建失败，未返回ID')
         }
@@ -128,8 +133,40 @@ export function useCrmSubmit(formData: Ref<Partial<CrmLead>>) {
     }
   }
 
+  /**
+   * 新建商机 - 清空表单并跳转到无ID的页面
+   */
+  function onNewClick() {
+    // 清空表单数据
+    Object.keys(formData.value).forEach(key => {
+      delete (formData.value as any)[key]
+    })
+    
+    // 设置默认值
+    formData.value.type = 'opportunity'
+    
+    // 根据部门设置对应的 team_id
+    if (department === 'vehicle') {
+      formData.value.team_id = 1
+    } else if (department === 'tax') {
+      formData.value.team_id = 7
+    } else if (department === 'license') {
+      formData.value.team_id = 8
+    }
+    
+    // 跳转到当前路径但不带ID参数，保留其他查询参数（如x_customer_service）
+    const currentQuery = { ...router.currentRoute.value.query }
+    delete currentQuery.id
+    
+    router.push({
+      path: router.currentRoute.value.path,
+      query: currentQuery
+    })
+  }
+
   return {
     submitHandler,
-    onSaveClick
+    onSaveClick,
+    onNewClick
   }
 }
