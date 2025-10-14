@@ -16,8 +16,8 @@
             />
             
 
-            <FormKit name="name" label="商机名称" type="text" validation="required" placeholder="请输入商机名称"
-                label-class="formkit-label" v-model="formData.name" />
+            <FormKit name="name" label="商机名称" type="text" validation="required" 
+                label-class="formkit-label" v-model="computedName" :disabled="true" />
 
             <TaxServiceSelectSection
                 v-model="taxServiceModel"
@@ -74,6 +74,39 @@ import CustomerServiceSection from './CustomerServiceSection.vue'
 import ReadOnlyFieldsSection from './ReadOnlyFieldsSection.vue'
 import CommonFormFieldsSection from './CommonFormFieldsSection.vue'
 import TaxServiceSelectSection from './TaxServiceSelectSection.vue'
+
+// 财税业务类型选项（用于获取label）
+const taxServiceTypeOptions = [
+  { value: 't11', label: '财务账目', parent: '1' },
+  { value: 't12', label: '月度申报', parent: '1' },
+  { value: 't13', label: '年度申报', parent: '1' },
+  { value: 't14', label: 'ACAR申报', parent: '1' },
+  { value: 't15', label: '审计服务', parent: '1' },
+  { value: 't21', label: '注册公司', parent: '2' },
+  { value: 't22', label: '注册分店', parent: '2' },
+  { value: 't23', label: '注册商标', parent: '2' },
+  { value: 't24', label: '注销公司', parent: '2' },
+  { value: 't25', label: '注销分店', parent: '2' },
+  { value: 't26', label: '增加税证', parent: '2' },
+  { value: 't27', label: '增加注册资金', parent: '2' },
+  { value: 't31', label: '申请建筑资质', parent: '3' },
+  { value: 't32', label: '申请矿产资质', parent: '3' },
+  { value: 't33', label: '申请食品检测资质', parent: '3' },
+  { value: 't34', label: '申请食品条形码资质', parent: '3' },
+  { value: 't35', label: '申请医疗资质', parent: '3' },
+  { value: 't36', label: '申请生产资质', parent: '3' },
+  { value: 't41', label: '变更地址', parent: '4' },
+  { value: 't42', label: '变更法人', parent: '4' },
+  { value: 't43', label: '变更摘要（电话或邮箱）', parent: '4' },
+  { value: 't44', label: '转让股份', parent: '4' },
+  { value: 't45', label: '更新商务证/税务证', parent: '4' },
+  { value: 't46', label: '变更税证', parent: '4' },
+  { value: 't51', label: '代购 VAT 发票', parent: '5' },
+  { value: 't52', label: '挂靠地址', parent: '5' },
+  { value: 't53', label: '申请配额', parent: '5' },
+  { value: 't54', label: '代对接政府', parent: '5' },
+  { value: 't55', label: '其他服务', parent: '5' }
+]
 
 // 表单数据
 const formData = ref<Partial<CrmLead>>({})
@@ -199,6 +232,34 @@ watch(
     },
     { immediate: true, deep: true }
 )
+
+// 计算商机名称：partnerName - serviceTypeLabel
+const computedName = computed({
+    get: () => {
+        const parts = []
+        
+        // 获取客户名称
+        if (formData.value.partner_name) {
+            parts.push(formData.value.partner_name)
+        }
+        
+        // 获取业务类型label
+        if (formData.value.x_t_service_type) {
+            const serviceType = taxServiceTypeOptions.find(opt => opt.value === formData.value.x_t_service_type)
+            if (serviceType) {
+                parts.push(serviceType.label)
+            }
+        }
+        
+        const name = parts.join(' - ')
+        // 同时更新formData中的name字段
+        formData.value.name = name
+        return name
+    },
+    set: () => {
+        // 计算字段不允许直接设置
+    }
+})
 
 // 启用路由查询参数监听
 watchRouteQuery()

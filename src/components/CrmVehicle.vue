@@ -16,8 +16,8 @@
             />
             
 
-            <FormKit name="name" label="商机名称" type="text" validation="required" placeholder="请输入商机名称"
-                label-class="formkit-label" v-model="formData.name" />
+            <FormKit name="name" label="商机名称" type="text" validation="required" 
+                label-class="formkit-label" v-model="computedName" :disabled="true" />
             
             <VehicleServiceSelectSection
                 v-model="vehicleServiceModel"
@@ -122,6 +122,28 @@ const vehicleLocationOptions = [
   { value: '5', label: '干拉' },
   { value: '6', label: '特本克蒙' },
   { value: '7', label: '边境' },
+]
+
+// 汽车业务类型选项（用于获取label）
+const vehicleServiceTypeOptions = [
+  { value: 'zc1', label: '日租', parent: '1' },
+  { value: 'zc2', label: '月租', parent: '1' },
+  { value: 'zc3', label: '包车', parent: '1' },
+  { value: 'zc4', label: '租车售后', parent: '1' },
+  { value: 'sc1', label: '全款购车', parent: '2' },
+  { value: 'sc2', label: '分期购车', parent: '2' },
+  { value: 'sc3', label: '以租代购', parent: '2' },
+  { value: 'sh1', label: '交租金', parent: '3' },
+  { value: 'sh2', label: '维修保养', parent: '3' },
+  { value: 'sh3', label: '续租/换车/退车', parent: '3' },
+  { value: 'qt1', label: '年检', parent: '4' },
+  { value: 'qt2', label: '过户', parent: '4' },
+  { value: 'qt3', label: '路税', parent: '4' },
+  { value: 'qt4', label: '保险', parent: '4' },
+  { value: 'qt5', label: '其他汽车资料办理', parent: '4' },
+  { value: 'qt6', label: '维修保养', parent: '4' },
+  { value: 'qt7', label: '美容装饰', parent: '4' },
+  { value: 'qt8', label: '其他', parent: '4' }
 ]
 import type { CrmLead } from '@/types/CrmLead'
 import { useCrmSubmit } from '@/composables/useCrmSubmit'
@@ -266,6 +288,39 @@ const xVDurationString = computed({
     get: () => formData.value.x_v_duration !== undefined && formData.value.x_v_duration !== null ? String(formData.value.x_v_duration) : '',
     set: (v: string) => {
         formData.value.x_v_duration = v ? Number(v) : undefined
+    }
+})
+
+// 计算商机名称：partnerName - serviceTypeLabel - 品牌型号年份
+const computedName = computed({
+    get: () => {
+        const parts = []
+        
+        // 获取客户名称
+        if (formData.value.partner_name) {
+            parts.push(formData.value.partner_name)
+        }
+        
+        // 获取业务类型label
+        if (formData.value.x_v_service_type) {
+            const serviceType = vehicleServiceTypeOptions.find(opt => opt.value === formData.value.x_v_service_type)
+            if (serviceType) {
+                parts.push(serviceType.label)
+            }
+        }
+        
+        // 获取品牌型号年份
+        if (formData.value.x_v_bmy) {
+            parts.push(formData.value.x_v_bmy)
+        }
+        
+        const name = parts.join(' - ')
+        // 同时更新formData中的name字段
+        formData.value.name = name
+        return name
+    },
+    set: () => {
+        // 计算字段不允许直接设置
     }
 })
 

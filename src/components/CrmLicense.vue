@@ -16,8 +16,8 @@
             />
             
 
-            <FormKit name="name" label="商机名称" type="text" validation="required" placeholder="请输入商机名称"
-                label-class="formkit-label" v-model="formData.name" />
+            <FormKit name="name" label="商机名称" type="text" validation="required" 
+                label-class="formkit-label" v-model="computedName" :disabled="true" />
 
             <LicenseServiceSelectSection
                 v-model="licenseServiceModel"
@@ -99,6 +99,29 @@ import CustomerServiceSection from './CustomerServiceSection.vue'
 import ReadOnlyFieldsSection from './ReadOnlyFieldsSection.vue'
 import CommonFormFieldsSection from './CommonFormFieldsSection.vue'
 import LicenseServiceSelectSection from './LicenseServiceSelectSection.vue'
+
+// 证照业务类型选项（用于获取label）
+const licenseServiceTypeOptions = [
+  { value: 'l11', label: '柬签证续期1个月', parent: '1' },
+  { value: 'l12', label: '柬签证续期3个月', parent: '1' },
+  { value: 'l13', label: '柬签证续期6个月', parent: '1' },
+  { value: 'l14', label: '柬签证续期12个月', parent: '1' },
+  { value: 'l15', label: '柬商务签（落地签/E-visa/保关）', parent: '1' },
+  { value: 'l16', label: '旅游转商务签', parent: '1' },
+  { value: 'l17', label: '中国护照申请其他国家签证', parent: '1' },
+  { value: 'l21', label: '劳工证办理', parent: '2' },
+  { value: 'l31', label: '中换柬', parent: '3' },
+  { value: 'l32', label: '续中', parent: '3' },
+  { value: 'l33', label: '续柬', parent: '3' },
+  { value: 'l34', label: '考柬驾照', parent: '3' },
+  { value: 'l41', label: '护照丢失/损坏补办新', parent: '4' },
+  { value: 'l42', label: '护照效期到期补办新', parent: '4' },
+  { value: 'l43', label: '旅行证补办', parent: '4' },
+  { value: 'l51', label: '工作证明/邀请函/劳动合同', parent: '5' },
+  { value: 'l52', label: '无犯罪证明', parent: '5' },
+  { value: 'l53', label: '结婚证', parent: '5' },
+  { value: 'l54', label: '外交部 & 大使馆资料认证', parent: '5' }
+]
 
 // 表单数据
 const formData = ref<Partial<CrmLead>>({})
@@ -224,6 +247,34 @@ watch(
     },
     { immediate: true, deep: true }
 )
+
+// 计算商机名称：partnerName - serviceTypeLabel
+const computedName = computed({
+    get: () => {
+        const parts = []
+        
+        // 获取客户名称
+        if (formData.value.partner_name) {
+            parts.push(formData.value.partner_name)
+        }
+        
+        // 获取业务类型label
+        if (formData.value.x_l_service_type) {
+            const serviceType = licenseServiceTypeOptions.find(opt => opt.value === formData.value.x_l_service_type)
+            if (serviceType) {
+                parts.push(serviceType.label)
+            }
+        }
+        
+        const name = parts.join(' - ')
+        // 同时更新formData中的name字段
+        formData.value.name = name
+        return name
+    },
+    set: () => {
+        // 计算字段不允许直接设置
+    }
+})
 
 // 启用路由查询参数监听
 watchRouteQuery()
