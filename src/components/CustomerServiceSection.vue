@@ -60,7 +60,9 @@ const customerServiceOptions = [
   { value: 54, label: 'Tai Huyty（小吴）' },
   { value: 71, label: 'VON KOLAP' },
   { value: 83, label: 'VONG SAO' },
-  { value: 65, label: 'YAN ROTHA' }
+  { value: 65, label: 'YAN ROTHA' },
+  { value: 96, label: 'UM DARAPUT' },
+  { value: 100, label: 'MON SIEVMEY' }
 ]
 
 // 定义 props 和 emits 来支持 v-model
@@ -89,7 +91,7 @@ const filteredOptions = computed(() => {
     const departmentMapping: Record<string, number[]> = {
       vehicle: [3, 21], // 汽车部客服IDs
       tax: [64, 55], // 财税部客服IDs  
-      license: [48, 65] // 证照部客服IDs
+      license: [48, 65, 96, 100] // 证照部客服IDs
     }
     
     const allowedIds = departmentMapping[props.department] || []
